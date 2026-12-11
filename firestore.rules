@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email != null &&
+          exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
+      );
+    }
+
+    // Admin allowlist: users can only check their own admin document (by UID or email).
+    // No client-side writes allowed — manage admins in Firebase Console or via Admin SDK.
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == adminId ||
+        request.auth.token.email == adminId
+      );
+      allow write: if false;
+    }
+
+    // Site-wide settings (general, header, hero, contact, footer, seo, floating, stats)
+    match /siteSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Public CMS collections
+    match /services/{serviceId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /packages/{packageId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /whyChooseUs/{itemId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /processSteps/{stepId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Customer enquiries: anyone can submit (create) with valid shape, only admins can read/update/delete
+    match /enquiries/{enquiryId} {
+      allow create: if
+        request.resource.data.fullName is string &&
+        request.resource.data.fullName.size() >= 2 &&
+        request.resource.data.phone is string &&
+        request.resource.data.phone.size() >= 6 &&
+        request.resource.data.email is string &&
+        request.resource.data.status == 'New';
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,135 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { MotionConfig } from "framer-motion";
+import { initAnalytics } from "@/lib/firebase";
+import {
+  getDefaultPublicData,
+  getPublicSiteData,
+  subscribePublicSiteData,
+  type PublicSiteData,
+} from "@/lib/firestore-service";
+import { Header } from "./Header";
+import { HeroSection } from "./HeroSection";
+import { ServicesSection } from "./ServicesSection";
+import { PackagesSection } from "./PackagesSection";
+import { ProjectsSection } from "./ProjectsSection";
+import { WhyChooseUsSection } from "./WhyChooseUsSection";
+import { ProcessSection } from "./ProcessSection";
+import { TestimonialsSection } from "./TestimonialsSection";
+import { ContactSection } from "./ContactSection";
+import { FloatingContact } from "./FloatingContact";
+import { Footer } from "./Footer";
+
+export function PublicSite() {
+  const [data, setData] = useState<PublicSiteData>(getDefaultPublicData);
+  const [preselectedSubject, setPreselectedSubject] = useState<string>("");
+
+  useEffect(() => {
+    void initAnalytics();
+
+    let mounted = true;
+    getPublicSiteData().then((fetched) => {
+      if (mounted) setData(fetched);
+    });
+
+    const unsubscribe = subscribePublicSiteData((liveData) => {
+      if (mounted) setData(liveData);
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // Update document title & favicon dynamically from SEO/General settings
+  useEffect(() => {
+    if (data.settings.seo.title) {
+      document.title = data.settings.seo.title;
+    }
+    if (data.settings.general.faviconUrl) {
+      const link =
+        (document.querySelector("link[rel*='icon']") as HTMLLinkElement) ||
+        document.createElement("link");
+      link.rel = "icon";
+      link.href = data.settings.general.faviconUrl;
+      document.head.appendChild(link);
+    }
+  }, [data.settings.seo.title, data.settings.general.faviconUrl]);
+
+  const scrollToQuote = (subject?: string) => {
+    if (subject) {
+      setPreselectedSubject(subject);
+    }
+    const contactEl = document.getElementById("contact");
+    if (contactEl) {
+      contactEl.scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => {
+        document.getElementById("enquiry-full-name")?.focus();
+      }, 500);
+    }
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col bg-white text-[#172033]">
+        <Header
+          general={data.settings.general}
+          header={data.settings.header}
+        />
+
+        <main className="flex-1">
+          <HeroSection hero={data.settings.hero} />
+
+          <ServicesSection
+            services={data.services}
+            onSelectServiceForQuote={(title) => scrollToQuote(title)}
+          />
+
+          <PackagesSection
+            packages={data.packages}
+            onEnquirePackage={(pkgName) =>
+              scrollToQuote(`${pkgName} Enquiry`)
+            }
+          />
+
+          <ProjectsSection
+            projects={data.projects}
+            onEnquireProject={(projTitle) =>
+              scrollToQuote(`Similar project to ${projTitle}`)
+            }
+          />
+
+          <WhyChooseUsSection
+            items={data.whyChooseUs}
+            stats={data.settings.stats}
+          />
+
+          <ProcessSection steps={data.processSteps} />
+
+          <TestimonialsSection testimonials={data.testimonials} />
+
+          <ContactSection
+            general={data.settings.general}
+            contact={data.settings.contact}
+            services={data.services}
+            preselectedSubject={preselectedSubject}
+          />
+        </main>
+
+        <Footer
+          general={data.settings.general}
+          header={data.settings.header}
+          footer={data.settings.footer}
+          services={data.services}
+        />
+
+        <FloatingContact
+          floating={data.settings.floating}
+          onRequestQuote={() => scrollToQuote()}
+        />
+      </div>
+    </MotionConfig>
+  );
+}
