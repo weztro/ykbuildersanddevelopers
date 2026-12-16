@@ -244,3 +244,13 @@ export interface EnquiryItem {
   source?: string;
   createdAt: number;
 }
+
+export interface SiteVisitorItem {
+  id: string;
+  page: string;
+  device: "Mobile" | "Tablet" | "Desktop";
+  browser: string;
+  referrer: string;
+  dateKey: string;
+  createdAt: number;
+}

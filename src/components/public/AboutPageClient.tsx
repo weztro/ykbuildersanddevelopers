@@ -8,6 +8,7 @@ import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
   getPublicSiteData,
+  recordSiteVisit,
   subscribePublicSiteData,
   type PublicSiteData,
 } from "@/lib/firestore-service";
@@ -21,6 +22,7 @@ export function AboutPageClient() {
 
   useEffect(() => {
     void initAnalytics();
+    void recordSiteVisit("/about");
 
     let mounted = true;
     getPublicSiteData().then((fetched) => {

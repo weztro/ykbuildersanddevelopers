@@ -24,6 +24,7 @@ import {
   PhoneCall,
   Settings,
   UserCheck,
+  Users,
   X,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -32,6 +33,7 @@ import {
   getDefaultPublicData,
   getEnquiries,
   getSiteSettings,
+  getSiteVisitors,
   seedDefaultContentToFirestore,
 } from "@/lib/firestore-service";
 import { BrandLogo } from "@/components/shared/BrandLogo";
@@ -55,6 +57,7 @@ import {
   WhyChooseUsManager,
 } from "./CollectionEditors";
 import { EnquiriesManager } from "./EnquiriesManager";
+import { VisitorsDashboard } from "./VisitorsDashboard";
 import type {
   AllSiteSettings,
   EnquiryItem,
@@ -62,6 +65,7 @@ import type {
   ProcessStepItem,
   ProjectItem,
   ServiceItem,
+  SiteVisitorItem,
   TestimonialItem,
   WhyChooseUsItem,
 } from "@/types/cms";
@@ -69,7 +73,7 @@ import type {
 type AdminTab =
   | "overview"
   | "enquiries"
-  | "general"
+  | "visitors"
   | "header"
   | "hero"
   | "services"
@@ -83,13 +87,15 @@ type AdminTab =
   | "email"
   | "floating"
   | "footer"
-  | "seo";
+  | "seo"
+  | "general";
 
 const SUPER_ADMIN_EMAILS = [
   "weztrotech@gmail.com",
   "ykbuildersofficial@gmail.com",
 ];
 
+// Ordered to match Dashboard/Analytics first, then exact top-to-bottom website sections
 const NAV_ITEMS: Array<{
   id: AdminTab;
   label: string;
@@ -98,10 +104,12 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "enquiries", label: "Enquiries", icon: Mail },
-  { id: "projects", label: "Projects", icon: Building2 },
+  { id: "visitors", label: "Site Visitors", icon: Users },
+  { id: "header", label: "Header Settings", icon: Navigation, superAdminOnly: true },
+  { id: "hero", label: "Hero Section", icon: ImageIcon },
   { id: "services", label: "Services", icon: Briefcase },
   { id: "packages", label: "Packages", icon: Package },
-  { id: "hero", label: "Hero Section", icon: ImageIcon },
+  { id: "projects", label: "Projects", icon: Building2 },
   { id: "why", label: "Why Choose Us & Stats", icon: Award },
   { id: "process", label: "Process Steps", icon: ListChecks },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
@@ -109,7 +117,6 @@ const NAV_ITEMS: Array<{
   { id: "contact", label: "Contact Settings", icon: PhoneCall },
   { id: "email", label: "Email Notifications", icon: Mail },
   { id: "floating", label: "Floating Contact", icon: MessageCircle },
-  { id: "header", label: "Header Settings", icon: Navigation, superAdminOnly: true },
   { id: "footer", label: "Footer", icon: FileText, superAdminOnly: true },
   { id: "seo", label: "SEO Settings", icon: Globe, superAdminOnly: true },
   { id: "general", label: "General & Branding", icon: Settings, superAdminOnly: true },
@@ -140,6 +147,7 @@ export function AdminDashboard({
     defaults.testimonials
   );
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
+  const [visitors, setVisitors] = useState<SiteVisitorItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState("");
@@ -156,6 +164,7 @@ export function AdminDashboard({
         proc,
         testi,
         enq,
+        vis,
       ] = await Promise.all([
         getSiteSettings(),
         getAdminCollection<ServiceItem>("services").catch(() => []),
@@ -165,6 +174,7 @@ export function AdminDashboard({
         getAdminCollection<ProcessStepItem>("processSteps").catch(() => []),
         getAdminCollection<TestimonialItem>("testimonials").catch(() => []),
         getEnquiries().catch(() => []),
+        getSiteVisitors().catch(() => []),
       ]);
 
       setSettings(siteSettings);
@@ -175,6 +185,7 @@ export function AdminDashboard({
       if (proc.length) setProcessSteps(proc);
       if (testi.length) setTestimonials(testi);
       setEnquiries(enq);
+      setVisitors(vis);
     } finally {
       setLoading(false);
     }
@@ -347,8 +358,16 @@ export function AdminDashboard({
               {activeTab === "overview" && (
                 <div className="space-y-8">
                   {/* KPI Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                        Site Visitors
+                      </div>
+                      <div className="mt-2 text-3xl font-extrabold text-[#123B6D]">
+                        {visitors.length}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                         Published Projects
                       </div>
@@ -356,7 +375,7 @@ export function AdminDashboard({
                         {publishedProjectsCount}
                       </div>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                         Total Enquiries
                       </div>
@@ -364,7 +383,7 @@ export function AdminDashboard({
                         {enquiries.length}
                       </div>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                         Active Services
                       </div>
@@ -372,7 +391,7 @@ export function AdminDashboard({
                         {services.filter((s) => s.enabled).length}
                       </div>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                       <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                         Testimonials
                       </div>
@@ -483,6 +502,9 @@ export function AdminDashboard({
                   enquiries={enquiries}
                   onChange={setEnquiries}
                 />
+              )}
+              {activeTab === "visitors" && (
+                <VisitorsDashboard visitors={visitors} />
               )}
               {activeTab === "general" && isSuperAdmin && (
                 <GeneralSettingsEditor

@@ -6,6 +6,7 @@ import { resolveAttachmentUrl } from "@/lib/attachments";
 import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
+  recordSiteVisit,
   subscribePublicSiteData,
   type PublicSiteData,
 } from "@/lib/firestore-service";
@@ -28,6 +29,7 @@ export function PublicSite() {
 
   useEffect(() => {
     void initAnalytics();
+    void recordSiteVisit("/");
 
     // Hydrate from localStorage cache immediately to prevent default-image flash
     try {

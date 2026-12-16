@@ -42,6 +42,7 @@ import type {
   ProcessStepItem,
   ProjectItem,
   ServiceItem,
+  SiteVisitorItem,
   TestimonialItem,
   WhyChooseUsItem,
 } from "@/types/cms";
@@ -509,6 +510,73 @@ export async function updateEnquiryStatus(
 
 export async function deleteEnquiry(id: string): Promise<void> {
   await deleteDoc(doc(db, "enquiries", id));
+}
+
+// ---------- Site Visitors Analytics ----------
+
+export async function recordSiteVisit(page: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  const sessionKey = `yk_visit_${page}`;
+  try {
+    if (window.sessionStorage.getItem(sessionKey)) return;
+    window.sessionStorage.setItem(sessionKey, "1");
+  } catch {
+    // ignore storage errors
+  }
+
+  const ua = navigator.userAgent || "";
+  const width = window.innerWidth;
+  const device: SiteVisitorItem["device"] =
+    width < 768 ? "Mobile" : width < 1024 ? "Tablet" : "Desktop";
+
+  let browser = "Other";
+  if (ua.includes("Edg")) browser = "Edge";
+  else if (ua.includes("Chrome")) browser = "Chrome";
+  else if (ua.includes("Safari")) browser = "Safari";
+  else if (ua.includes("Firefox")) browser = "Firefox";
+
+  const now = new Date();
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(now.getDate()).padStart(2, "0")}`;
+
+  let referrer = "Direct";
+  if (document.referrer) {
+    try {
+      const host = new URL(document.referrer).hostname;
+      if (host && host !== window.location.hostname) {
+        referrer = host;
+      }
+    } catch {
+      referrer = "Direct";
+    }
+  }
+
+  try {
+    await addDoc(collection(db, "siteVisitors"), {
+      page,
+      device,
+      browser,
+      referrer,
+      dateKey,
+      createdAt: Date.now(),
+    });
+  } catch {
+    // Non-blocking analytics
+  }
+}
+
+export async function getSiteVisitors(): Promise<SiteVisitorItem[]> {
+  const q = query(
+    collection(db, "siteVisitors"),
+    orderBy("createdAt", "desc")
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({
+    ...(d.data() as Omit<SiteVisitorItem, "id">),
+    id: d.id,
+  }));
 }
 
 // ---------- Firebase Storage ----------

@@ -37,6 +37,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Site visitor analytics: public can log a visit, only admins can read/delete
+    match /siteVisitors/{visitId} {
+      allow create: if
+        request.resource.data.page is string &&
+        request.resource.data.createdAt is number;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
     // Base64 image attachments stored by short UUID
     match /attachments/{attachmentId} {
       allow read: if true;
