@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Eye, Search, Trash2, X } from "lucide-react";
+import { CustomSelect } from "@/components/shared/CustomSelect";
 import { deleteEnquiry, updateEnquiryStatus } from "@/lib/firestore-service";
 import type { EnquiryItem, EnquiryStatus } from "@/types/cms";
 
@@ -16,6 +17,13 @@ const STATUS_OPTIONS: EnquiryStatus[] = [
   "In Progress",
   "Completed",
 ];
+
+const STATUS_DOT: Record<EnquiryStatus, string> = {
+  New: "bg-blue-600",
+  Contacted: "bg-amber-600",
+  "In Progress": "bg-purple-600",
+  Completed: "bg-emerald-600",
+};
 
 function statusBadge(status: EnquiryStatus) {
   switch (status) {
@@ -119,41 +127,40 @@ export function EnquiriesManager({
           />
         </div>
 
-        <select
+        <CustomSelect
+          ariaLabel="Filter by status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="All">All Statuses</option>
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+          onChange={setStatusFilter}
+          options={[
+            { value: "All", label: "All Statuses" },
+            ...STATUS_OPTIONS.map((s) => ({
+              value: s,
+              label: s,
+              dotClassName: STATUS_DOT[s],
+            })),
+          ]}
+        />
 
-        <select
+        <CustomSelect
+          ariaLabel="Filter by service"
           value={serviceFilter}
-          onChange={(e) => setServiceFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="All">All Services</option>
-          {uniqueServices.map((srv) => (
-            <option key={srv} value={srv}>
-              {srv}
-            </option>
-          ))}
-        </select>
+          onChange={setServiceFilter}
+          options={[
+            { value: "All", label: "All Services" },
+            ...uniqueServices.map((srv) => ({ value: srv, label: srv })),
+          ]}
+        />
 
-        <select
+        <CustomSelect
+          ariaLabel="Filter by date"
           value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="All">All Dates</option>
-          <option value="7d">Last 7 Days</option>
-          <option value="30d">Last 30 Days</option>
-        </select>
+          onChange={setDateFilter}
+          options={[
+            { value: "All", label: "All Dates" },
+            { value: "7d", label: "Last 7 Days" },
+            { value: "30d", label: "Last 30 Days" },
+          ]}
+        />
       </div>
 
       {/* Table */}
@@ -199,24 +206,20 @@ export function EnquiriesManager({
                       {new Date(item.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-5 py-4">
-                      <select
+                      <CustomSelect
+                        variant="pill"
+                        ariaLabel={`Status for ${item.fullName}`}
                         value={item.status}
-                        onChange={(e) =>
-                          handleStatusChange(
-                            item.id,
-                            e.target.value as EnquiryStatus
-                          )
+                        onChange={(val) =>
+                          handleStatusChange(item.id, val as EnquiryStatus)
                         }
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold outline-none cursor-pointer ${statusBadge(
-                          item.status
-                        )}`}
-                      >
-                        {STATUS_OPTIONS.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
+                        buttonClassName={statusBadge(item.status)}
+                        options={STATUS_OPTIONS.map((s) => ({
+                          value: s,
+                          label: s,
+                          dotClassName: STATUS_DOT[s],
+                        }))}
+                      />
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="inline-flex items-center gap-2">
@@ -313,23 +316,21 @@ export function EnquiriesManager({
               </p>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
-              <select
+            <div className="flex items-center justify-between gap-4 pt-2">
+              <CustomSelect
+                variant="pill"
+                ariaLabel="Enquiry status"
                 value={selected.status}
-                onChange={(e) =>
-                  handleStatusChange(
-                    selected.id,
-                    e.target.value as EnquiryStatus
-                  )
+                onChange={(val) =>
+                  handleStatusChange(selected.id, val as EnquiryStatus)
                 }
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
-              >
-                {STATUS_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    Status: {s}
-                  </option>
-                ))}
-              </select>
+                buttonClassName={statusBadge(selected.status)}
+                options={STATUS_OPTIONS.map((s) => ({
+                  value: s,
+                  label: s,
+                  dotClassName: STATUS_DOT[s],
+                }))}
+              />
 
               <button
                 type="button"

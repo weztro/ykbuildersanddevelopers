@@ -12,6 +12,7 @@ import {
   Phone,
   Send,
 } from "lucide-react";
+import { CustomSelect } from "@/components/shared/CustomSelect";
 import { submitEnquiry } from "@/lib/firestore-service";
 import type {
   ContactSettings,
@@ -408,26 +409,27 @@ export function ContactSection({
                   >
                     Interested Service *
                   </label>
-                  <select
+                  <CustomSelect
                     id="enquiry-service"
-                    required
                     value={interestedService}
-                    onChange={(e) => setInterestedService(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-[#172033] outline-none transition focus:border-[#123B6D] focus:ring-2 focus:ring-[#123B6D]/15"
-                  >
-                    <option value="">Select a service</option>
-                    {services.map((s) => (
-                      <option key={s.id} value={s.title}>
-                        {s.title}
-                      </option>
-                    ))}
-                    <option value="Turnkey Construction Package">
-                      Turnkey Construction Package
-                    </option>
-                    <option value="Other / General Consultation">
-                      Other / General Consultation
-                    </option>
-                  </select>
+                    onChange={setInterestedService}
+                    placeholder="Select a service"
+                    buttonClassName="py-3"
+                    options={[
+                      ...services.map((s) => ({
+                        value: s.title,
+                        label: s.title,
+                      })),
+                      {
+                        value: "Turnkey Construction Package",
+                        label: "Turnkey Construction Package",
+                      },
+                      {
+                        value: "Other / General Consultation",
+                        label: "Other / General Consultation",
+                      },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -460,19 +462,17 @@ export function ContactSection({
                       >
                         Approximate Budget
                       </label>
-                      <select
+                      <CustomSelect
                         id="enquiry-budget"
                         value={approximateBudget}
-                        onChange={(e) => setApproximateBudget(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-[#172033] outline-none transition focus:border-[#123B6D] focus:ring-2 focus:ring-[#123B6D]/15"
-                      >
-                        <option value="">Select budget range</option>
-                        {contact.budgetOptions.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setApproximateBudget}
+                        placeholder="Select budget range"
+                        buttonClassName="py-3"
+                        options={contact.budgetOptions.map((opt) => ({
+                          value: opt,
+                          label: opt,
+                        }))}
+                      />
                     </div>
                   )}
                 </div>

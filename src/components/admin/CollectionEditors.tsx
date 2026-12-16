@@ -27,6 +27,7 @@ import {
 } from "@/lib/firestore-service";
 import { AVAILABLE_ICON_NAMES, DynamicIcon } from "@/lib/icons";
 import { AttachmentImage } from "@/components/shared/AttachmentImage";
+import { CustomSelect } from "@/components/shared/CustomSelect";
 import { ImageUploadField } from "./ImageUploadField";
 import type {
   AllSiteSettings,
@@ -215,19 +216,14 @@ export function ServicesManager({
               <label className="block text-xs font-semibold uppercase text-[#0A2342] mb-1">
                 Icon
               </label>
-              <select
+              <CustomSelect
                 value={editing.icon}
-                onChange={(e) =>
-                  setEditing({ ...editing, icon: e.target.value })
-                }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
-              >
-                {AVAILABLE_ICON_NAMES.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setEditing({ ...editing, icon: val })}
+                options={AVAILABLE_ICON_NAMES.map((name) => ({
+                  value: name,
+                  label: name,
+                }))}
+              />
             </div>
           </div>
           <div>
@@ -911,37 +907,43 @@ export function ProjectsManager({
               <label className="block text-xs font-semibold uppercase text-[#0A2342] mb-1">
                 Category
               </label>
-              <select
+              <CustomSelect
                 value={editing.category}
-                onChange={(e) =>
-                  setEditing({ ...editing, category: e.target.value })
-                }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
-              >
-                <option value="Residential">Residential</option>
-                <option value="Commercial">Commercial</option>
-                <option value="Villas">Villas</option>
-                <option value="Apartments">Apartments</option>
-                <option value="Interior Projects">Interior Projects</option>
-              </select>
+                onChange={(val) => setEditing({ ...editing, category: val })}
+                options={[
+                  { value: "Residential", label: "Residential" },
+                  { value: "Commercial", label: "Commercial" },
+                  { value: "Villas", label: "Villas" },
+                  { value: "Apartments", label: "Apartments" },
+                  { value: "Interior Projects", label: "Interior Projects" },
+                ]}
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase text-[#0A2342] mb-1">
                 Status
               </label>
-              <select
+              <CustomSelect
                 value={editing.status}
-                onChange={(e) =>
+                onChange={(val) =>
                   setEditing({
                     ...editing,
-                    status: e.target.value as ProjectStatus,
+                    status: val as ProjectStatus,
                   })
                 }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
-              >
-                <option value="Completed">Completed</option>
-                <option value="Ongoing">Ongoing</option>
-              </select>
+                options={[
+                  {
+                    value: "Completed",
+                    label: "Completed",
+                    dotClassName: "bg-emerald-600",
+                  },
+                  {
+                    value: "Ongoing",
+                    label: "Ongoing",
+                    dotClassName: "bg-amber-500",
+                  },
+                ]}
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase text-[#0A2342] mb-1">
@@ -1406,19 +1408,14 @@ export function WhyChooseUsManager({
                 placeholder="Feature title"
                 className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
               />
-              <select
+              <CustomSelect
                 value={editing.icon}
-                onChange={(e) =>
-                  setEditing({ ...editing, icon: e.target.value })
-                }
-                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
-              >
-                {AVAILABLE_ICON_NAMES.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setEditing({ ...editing, icon: val })}
+                options={AVAILABLE_ICON_NAMES.map((name) => ({
+                  value: name,
+                  label: name,
+                }))}
+              />
             </div>
             <textarea
               rows={2}
@@ -1866,19 +1863,16 @@ export function TestimonialsManager({
               placeholder="Project Type / Designation"
               className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
             />
-            <select
-              value={editing.rating}
-              onChange={(e) =>
-                setEditing({ ...editing, rating: Number(e.target.value) })
+            <CustomSelect
+              value={String(editing.rating)}
+              onChange={(val) =>
+                setEditing({ ...editing, rating: Number(val) })
               }
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
-            >
-              {[5, 4, 3, 2, 1].map((r) => (
-                <option key={r} value={r}>
-                  {r} Stars
-                </option>
-              ))}
-            </select>
+              options={[5, 4, 3, 2, 1].map((r) => ({
+                value: String(r),
+                label: `${r} Stars`,
+              }))}
+            />
           </div>
           <textarea
             rows={3}

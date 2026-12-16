@@ -9,6 +9,7 @@ import {
 } from "@/lib/firestore-service";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { CustomSelect } from "@/components/shared/CustomSelect";
 import { ImageUploadField } from "./ImageUploadField";
 import type { AllSiteSettings, EmailSettings, FloatingPlatform } from "@/types/cms";
 import { DEFAULT_EMAIL_SETTINGS } from "@/lib/defaults";
@@ -1064,29 +1065,30 @@ export function FloatingSettingsEditor({
                 key={opt.id}
                 className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center rounded-xl border border-slate-200 bg-[#F5F8FC] p-3"
               >
-                <select
+                <CustomSelect
+                  className="sm:col-span-3"
                   value={opt.platform}
-                  onChange={(e) => {
+                  onChange={(val) => {
                     const updated = [...extraOptions];
                     updated[idx] = {
                       ...opt,
-                      platform: e.target.value as FloatingPlatform,
+                      platform: val as FloatingPlatform,
                     };
                     setFloatingForm({
                       ...floatingForm,
                       extraOptions: updated,
                     });
                   }}
-                  className="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
-                >
-                  <option value="instagram">Instagram</option>
-                  <option value="facebook">Facebook</option>
-                  <option value="linkedin">LinkedIn</option>
-                  <option value="youtube">YouTube</option>
-                  <option value="twitter">X / Twitter</option>
-                  <option value="phone">Phone Call</option>
-                  <option value="link">Custom Link</option>
-                </select>
+                  options={[
+                    { value: "instagram", label: "Instagram" },
+                    { value: "facebook", label: "Facebook" },
+                    { value: "linkedin", label: "LinkedIn" },
+                    { value: "youtube", label: "YouTube" },
+                    { value: "twitter", label: "X / Twitter" },
+                    { value: "phone", label: "Phone Call" },
+                    { value: "link", label: "Custom Link" },
+                  ]}
+                />
 
                 <input
                   type="text"
