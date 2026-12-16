@@ -210,7 +210,16 @@ export function Footer({ general, header, footer, services }: FooterProps) {
             <span className="hidden sm:inline text-white/20">•</span>
             <p>
               Built by{" "}
-              <span className="font-semibold text-[#D4AF37]">Weztro</span>
+              <a
+                href={`https://wa.me/917540088390?text=${encodeURIComponent(
+                  "Hello Weztro, I visited the YK Builders & Developers website and would like to connect with you."
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#D4AF37] hover:underline"
+              >
+                Weztro
+              </a>
             </p>
           </div>
           <div className="flex items-center gap-6">
