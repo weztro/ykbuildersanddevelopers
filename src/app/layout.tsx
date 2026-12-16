@@ -19,6 +19,11 @@ export const metadata: Metadata = {
     "YK Builders & Developers | Premium Construction & Real Estate Development",
   description:
     "Trusted residential and commercial construction, architectural design, interior remodeling, and turnkey real estate development by YK Builders & Developers.",
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/favicon.png",
+  },
   openGraph: {
     title: "YK Builders & Developers",
     description:
