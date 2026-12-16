@@ -1,8 +1,19 @@
 "use client";
 
 import React, { useState } from "react";
-import { signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { Eye, EyeOff, Loader2, Lock, ShieldAlert } from "lucide-react";
+import {
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  ShieldAlert,
+} from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { verifyAdminAccessDetailed } from "@/lib/firestore-service";
 import { BrandLogo } from "@/components/shared/BrandLogo";
@@ -22,11 +33,45 @@ export function AdminLogin({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+
+  const handleForgotPassword = async () => {
+    setError("");
+    setResetMessage("");
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError(
+        "Enter your administrator email address above, then click Forgot password."
+      );
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, trimmed);
+      setResetMessage(
+        `Password reset link sent to ${trimmed}. Check your inbox and spam folder.`
+      );
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || "";
+      if (code === "auth/too-many-requests") {
+        setError("Too many requests. Please wait a moment and try again.");
+      } else {
+        setError(
+          "Could not send reset email. Verify the email address and Firebase Authentication settings."
+        );
+      }
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setResetMessage("");
 
     if (!email.trim() || !password) {
       setError("Please enter both your administrator email and password.");
@@ -108,12 +153,22 @@ export function AdminLogin({
           </div>
 
           <div>
-            <label
-              htmlFor="admin-password"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-2"
-            >
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342]"
+              >
+                Password
+              </label>
+              <button
+                type="button"
+                disabled={resetLoading || loading}
+                onClick={handleForgotPassword}
+                className="text-xs font-semibold text-[#123B6D] hover:text-[#2563EB] hover:underline disabled:opacity-50 cursor-pointer"
+              >
+                {resetLoading ? "Sending link..." : "Forgot password?"}
+              </button>
+            </div>
             <div className="relative">
               <input
                 id="admin-password"
@@ -139,6 +194,16 @@ export function AdminLogin({
               </button>
             </div>
           </div>
+
+          {resetMessage && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-800"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+              <span>{resetMessage}</span>
+            </div>
+          )}
 
           {error && (
             <div
