@@ -83,7 +83,10 @@ type AdminTab =
   | "footer"
   | "seo";
 
-const SUPER_ADMIN_EMAIL = "weztrotech@gmail.com";
+const SUPER_ADMIN_EMAILS = [
+  "weztrotech@gmail.com",
+  "ykbuildersofficial@gmail.com",
+];
 
 const NAV_ITEMS: Array<{
   id: AdminTab;
@@ -201,8 +204,9 @@ export function AdminDashboard({
     onLoggedOut();
   };
 
-  const isSuperAdmin =
-    adminEmail.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+  const isSuperAdmin = SUPER_ADMIN_EMAILS.includes(
+    adminEmail.trim().toLowerCase()
+  );
   const visibleNavItems = NAV_ITEMS.filter(
     (item) => !item.superAdminOnly || isSuperAdmin
   );
