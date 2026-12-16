@@ -2,10 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, MotionConfig } from "framer-motion";
-import { ArrowRight, Building2, Compass, Target } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { resolveAttachmentUrl } from "@/lib/attachments";
 import { initAnalytics } from "@/lib/firebase";
+import { ArrowRight, Building2, Compass, Target } from "lucide-react";
 import {
   getDefaultPublicData,
   recordSiteVisit,
@@ -26,18 +26,33 @@ export function AboutPageClient() {
     void initAnalytics();
     void recordSiteVisit("/about");
 
+    let mounted = true;
     try {
       const cached = window.localStorage.getItem("yk_public_site_cache");
       if (cached) {
-        setData(JSON.parse(cached) as PublicSiteData);
-        setReady(true);
+        const parsed = JSON.parse(cached) as PublicSiteData;
+        const founderImg = parsed.settings.about.founderImageUrl;
+        if (!founderImg) {
+          setData(parsed);
+          setReady(true);
+        } else {
+          void resolveAttachmentUrl(founderImg).then(() => {
+            if (!mounted) return;
+            setData(parsed);
+            setReady(true);
+          });
+        }
       }
     } catch {
       // ignore
     }
 
-    let mounted = true;
-    const unsub = subscribePublicSiteData((liveData) => {
+    const unsub = subscribePublicSiteData(async (liveData) => {
+      if (!mounted) return;
+      const founderImg = liveData.settings.about.founderImageUrl;
+      if (founderImg) {
+        await resolveAttachmentUrl(founderImg);
+      }
       if (!mounted) return;
       setData(liveData);
       setReady(true);

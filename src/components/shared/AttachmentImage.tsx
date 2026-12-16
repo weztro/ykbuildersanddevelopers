@@ -6,7 +6,6 @@ import {
   isDirectImageSrc,
   resolveAttachmentUrl,
 } from "@/lib/attachments";
-import { BuildingLoader } from "./BuildingLoader";
 
 interface AttachmentImageProps
   extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> {
@@ -61,11 +60,9 @@ export function AttachmentImage({
   if (!resolvedSrc) {
     return (
       <div
-        className={`flex items-center justify-center bg-[#F5F8FC] ${loadingClassName} ${className}`}
+        className={`animate-pulse ${loadingClassName} ${className}`}
         aria-label={alt}
-      >
-        <BuildingLoader compact />
-      </div>
+      />
     );
   }
 
