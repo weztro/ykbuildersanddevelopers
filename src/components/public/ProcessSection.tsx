@@ -25,31 +25,48 @@ export function ProcessSection({ steps }: ProcessSectionProps) {
           </p>
         </div>
 
-        <div className="mt-14 relative">
-          {/* Desktop Horizontal Connector */}
-          <div className="hidden lg:block absolute top-8 left-12 right-12 h-0.5 bg-slate-200" />
-
+        <div className="mt-14">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {steps.map((step, idx) => (
-              <motion.div
-                key={step.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.45, delay: idx * 0.06 }}
-                className="relative rounded-2xl border border-slate-200 bg-[#F5F8FC]/60 p-6 transition-all hover:bg-white hover:shadow-lg"
-              >
-                <div className="relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#123B6D] text-base font-bold text-white shadow-md ring-4 ring-white">
-                  {String(step.stepNumber || idx + 1).padStart(2, "0")}
-                </div>
-                <h3 className="mt-5 text-lg font-bold text-[#0A2342]">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
-                  {step.description}
-                </p>
-              </motion.div>
-            ))}
+            {steps.map((step, idx) => {
+              const hasNextInList = idx < steps.length - 1;
+              const connectDesktop = hasNextInList && (idx + 1) % 4 !== 0;
+              const connectTablet = hasNextInList && (idx + 1) % 2 !== 0;
+
+              return (
+                <motion.div
+                  key={step.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, delay: idx * 0.06 }}
+                  className="relative rounded-2xl border border-slate-200 bg-[#F5F8FC]/60 p-6 transition-all hover:bg-white hover:shadow-lg"
+                >
+                  {/* Row-aware horizontal connector lines for Desktop (4-col) & Tablet (2-col) */}
+                  {connectDesktop && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden lg:block absolute top-12 left-16 -right-8 h-0.5 bg-[#123B6D]/20 z-0"
+                    />
+                  )}
+                  {connectTablet && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden md:block lg:hidden absolute top-12 left-16 -right-8 h-0.5 bg-[#123B6D]/20 z-0"
+                    />
+                  )}
+
+                  <div className="relative z-10 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#123B6D] text-base font-bold text-white shadow-md ring-4 ring-white">
+                    {String(step.stepNumber || idx + 1).padStart(2, "0")}
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold text-[#0A2342]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
+                    {step.description}
+                  </p>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>

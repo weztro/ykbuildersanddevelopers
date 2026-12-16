@@ -11,6 +11,8 @@ import {
   Ruler,
   X,
 } from "lucide-react";
+import { createArchitecturalSvgBase64 } from "@/lib/attachments";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import type { ProjectItem } from "@/types/cms";
 
 interface ProjectsSectionProps {
@@ -115,12 +117,9 @@ export function ProjectsSection({
                 className="group cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
                 <div className="relative h-64 w-full overflow-hidden bg-slate-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      project.images?.[0] ||
-                      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80"
-                    }
+                  <AttachmentImage
+                    srcOrId={project.images?.[0]}
+                    fallbackSrc={createArchitecturalSvgBase64(project.title)}
                     alt={project.title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="lazy"
@@ -204,13 +203,14 @@ export function ProjectsSection({
 
               {/* Image Gallery */}
               <div className="relative h-72 sm:h-96 w-full bg-slate-900">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={
+                <AttachmentImage
+                  srcOrId={
                     selectedProject.images?.[activeImageIdx] ||
-                    selectedProject.images?.[0] ||
-                    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80"
+                    selectedProject.images?.[0]
                   }
+                  fallbackSrc={createArchitecturalSvgBase64(
+                    selectedProject.title
+                  )}
                   alt={selectedProject.title}
                   className="h-full w-full object-cover"
                 />

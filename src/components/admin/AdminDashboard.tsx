@@ -22,6 +22,7 @@ import {
   Package,
   PhoneCall,
   Settings,
+  UserCheck,
   X,
 } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/firestore-service";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import {
+  AboutSettingsEditor,
   ContactAndFloatingEditor,
   FooterSettingsEditor,
   GeneralSettingsEditor,
@@ -73,14 +75,18 @@ type AdminTab =
   | "why"
   | "process"
   | "testimonials"
+  | "about"
   | "contact"
   | "footer"
   | "seo";
+
+const SUPER_ADMIN_EMAIL = "weztrotech@gmail.com";
 
 const NAV_ITEMS: Array<{
   id: AdminTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  superAdminOnly?: boolean;
 }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "enquiries", label: "Enquiries", icon: Mail },
@@ -91,11 +97,12 @@ const NAV_ITEMS: Array<{
   { id: "why", label: "Why Choose Us & Stats", icon: Award },
   { id: "process", label: "Process Steps", icon: ListChecks },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
+  { id: "about", label: "About Us & Founder", icon: UserCheck },
   { id: "contact", label: "Contact & Floating", icon: PhoneCall },
-  { id: "header", label: "Header Settings", icon: Navigation },
-  { id: "footer", label: "Footer", icon: FileText },
-  { id: "seo", label: "SEO Settings", icon: Globe },
-  { id: "general", label: "General & Branding", icon: Settings },
+  { id: "header", label: "Header Settings", icon: Navigation, superAdminOnly: true },
+  { id: "footer", label: "Footer", icon: FileText, superAdminOnly: true },
+  { id: "seo", label: "SEO Settings", icon: Globe, superAdminOnly: true },
+  { id: "general", label: "General & Branding", icon: Settings, superAdminOnly: true },
 ];
 
 export function AdminDashboard({
@@ -190,6 +197,12 @@ export function AdminDashboard({
     onLoggedOut();
   };
 
+  const isSuperAdmin =
+    adminEmail.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.superAdminOnly || isSuperAdmin
+  );
+
   const publishedProjectsCount = projects.filter((p) => p.published).length;
 
   const SidebarContent = (
@@ -207,7 +220,7 @@ export function AdminDashboard({
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
           return (
@@ -394,7 +407,9 @@ export function AdminDashboard({
                         ["enquiries", "Manage Enquiries"],
                         ["projects", "Add / Edit Projects"],
                         ["packages", "Edit Packages"],
-                        ["general", "Upload Logo & Brand"],
+                        isSuperAdmin
+                          ? ["general", "Company & Branding"]
+                          : ["services", "Manage Services"],
                       ] as Array<[AdminTab, string]>
                     ).map(([tab, label]) => (
                       <button
@@ -458,13 +473,13 @@ export function AdminDashboard({
                   onChange={setEnquiries}
                 />
               )}
-              {activeTab === "general" && (
+              {activeTab === "general" && isSuperAdmin && (
                 <GeneralSettingsEditor
                   settings={settings}
                   onUpdated={setSettings}
                 />
               )}
-              {activeTab === "header" && (
+              {activeTab === "header" && isSuperAdmin && (
                 <HeaderSettingsEditor
                   settings={settings}
                   onUpdated={setSettings}
@@ -505,19 +520,25 @@ export function AdminDashboard({
                   onChange={setTestimonials}
                 />
               )}
+              {activeTab === "about" && (
+                <AboutSettingsEditor
+                  settings={settings}
+                  onUpdated={setSettings}
+                />
+              )}
               {activeTab === "contact" && (
                 <ContactAndFloatingEditor
                   settings={settings}
                   onUpdated={setSettings}
                 />
               )}
-              {activeTab === "footer" && (
+              {activeTab === "footer" && isSuperAdmin && (
                 <FooterSettingsEditor
                   settings={settings}
                   onUpdated={setSettings}
                 />
               )}
-              {activeTab === "seo" && (
+              {activeTab === "seo" && isSuperAdmin && (
                 <SeoSettingsEditor
                   settings={settings}
                   onUpdated={setSettings}

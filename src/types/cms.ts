@@ -97,6 +97,20 @@ export interface SeoSettings {
   allowIndexing: boolean;
 }
 
+export interface AboutSettings {
+  eyebrow: string;
+  heading: string;
+  companySummary: string;
+  founderName: string;
+  founderRole: string;
+  founderImageUrl: string;
+  founderBio: string;
+  visionTitle: string;
+  visionText: string;
+  missionTitle: string;
+  missionText: string;
+}
+
 export interface AllSiteSettings {
   general: GeneralSettings;
   header: HeaderSettings;
@@ -106,6 +120,7 @@ export interface AllSiteSettings {
   floating: FloatingContactSettings;
   footer: FooterSettings;
   seo: SeoSettings;
+  about: AboutSettings;
 }
 
 export interface ServiceItem {

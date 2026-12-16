@@ -12,7 +12,7 @@ interface WhyChooseUsSectionProps {
 
 export function WhyChooseUsSection({ items, stats }: WhyChooseUsSectionProps) {
   return (
-    <section id="about" className="py-20 lg:py-28 bg-[#F5F8FC]">
+    <section id="why-choose-us" className="py-20 lg:py-28 bg-[#F5F8FC]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#123B6D]">

@@ -3,6 +3,8 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
+import { createArchitecturalSvgBase64 } from "@/lib/attachments";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import type { HeroSettings } from "@/types/cms";
 
 interface HeroSectionProps {
@@ -41,12 +43,12 @@ export function HeroSection({ hero }: HeroSectionProps) {
         transition={{ duration: 1.1, ease: "easeOut" }}
         className="absolute inset-0 z-0"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={
-            hero.backgroundImageUrl ||
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80"
-          }
+        <AttachmentImage
+          srcOrId={hero.backgroundImageUrl}
+          fallbackSrc={createArchitecturalSvgBase64(
+            "YK Builders & Developers",
+            "BUILDING YOUR VISION"
+          )}
           alt="Luxury architectural home built by YK Builders & Developers"
           className="h-full w-full object-cover object-center"
         />

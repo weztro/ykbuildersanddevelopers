@@ -21,6 +21,7 @@ import {
   uploadBytes,
 } from "firebase/storage";
 import type { User } from "firebase/auth";
+import { createAttachmentFromBase64 } from "./attachments";
 import { db, storage } from "./firebase";
 import {
   DEFAULT_PACKAGES,
@@ -104,6 +105,10 @@ function mergeSettings(
     seo: {
       ...DEFAULT_SITE_SETTINGS.seo,
       ...(docsMap.seo || {}),
+    },
+    about: {
+      ...DEFAULT_SITE_SETTINGS.about,
+      ...(docsMap.about || {}),
     },
   };
 }
@@ -530,14 +535,50 @@ export async function deleteImageFromStorage(url: string): Promise<void> {
 // ---------- One-Click Seed Defaults to Firestore ----------
 
 export async function seedDefaultContentToFirestore(): Promise<void> {
+  const heroBgId = await createAttachmentFromBase64(
+    DEFAULT_SITE_SETTINGS.hero.backgroundImageUrl,
+    "image/svg+xml",
+    "hero"
+  );
+  const seoOgId = await createAttachmentFromBase64(
+    DEFAULT_SITE_SETTINGS.seo.ogImageUrl,
+    "image/svg+xml",
+    "seo"
+  );
+
+  const projectImageIds = await Promise.all(
+    DEFAULT_PROJECTS.map(async (proj) => {
+      const ids = await Promise.all(
+        proj.images.map((img) =>
+          createAttachmentFromBase64(img, "image/svg+xml", "projects")
+        )
+      );
+      return ids;
+    })
+  );
+
   const batch = writeBatch(db);
 
   (
     Object.keys(DEFAULT_SITE_SETTINGS) as Array<keyof AllSiteSettings>
   ).forEach((key) => {
-    batch.set(doc(db, "siteSettings", key), DEFAULT_SITE_SETTINGS[key], {
-      merge: true,
-    });
+    if (key === "hero") {
+      batch.set(
+        doc(db, "siteSettings", key),
+        { ...DEFAULT_SITE_SETTINGS.hero, backgroundImageUrl: heroBgId },
+        { merge: true }
+      );
+    } else if (key === "seo") {
+      batch.set(
+        doc(db, "siteSettings", key),
+        { ...DEFAULT_SITE_SETTINGS.seo, ogImageUrl: seoOgId },
+        { merge: true }
+      );
+    } else {
+      batch.set(doc(db, "siteSettings", key), DEFAULT_SITE_SETTINGS[key], {
+        merge: true,
+      });
+    }
   });
 
   DEFAULT_SERVICES.forEach((item) => {
@@ -550,9 +591,13 @@ export async function seedDefaultContentToFirestore(): Promise<void> {
     batch.set(doc(db, "packages", id), rest, { merge: true });
   });
 
-  DEFAULT_PROJECTS.forEach((item) => {
+  DEFAULT_PROJECTS.forEach((item, idx) => {
     const { id, ...rest } = item;
-    batch.set(doc(db, "projects", id), rest, { merge: true });
+    batch.set(
+      doc(db, "projects", id),
+      { ...rest, images: projectImageIds[idx] },
+      { merge: true }
+    );
   });
 
   DEFAULT_WHY_CHOOSE_US.forEach((item) => {

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, X } from "lucide-react";
 import { DynamicIcon } from "@/lib/icons";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import type { ServiceItem } from "@/types/cms";
 
 interface ServicesSectionProps {
@@ -48,9 +49,8 @@ export function ServicesSection({
               <div>
                 {service.imageUrl ? (
                   <div className="mb-5 h-36 w-full overflow-hidden rounded-xl bg-[#F5F8FC]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={service.imageUrl}
+                    <AttachmentImage
+                      srcOrId={service.imageUrl}
                       alt={service.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       loading="lazy"

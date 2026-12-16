@@ -32,6 +32,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Base64 image attachments stored by short UUID
+    match /attachments/{attachmentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Public CMS collections
     match /services/{serviceId} {
       allow read: if resource.data.enabled == true || isAdmin();

@@ -121,16 +121,26 @@ export function Footer({ general, header, footer, services }: FooterProps) {
               Quick Links
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {visibleLinks.map((link) => (
-                <li key={link.id}>
-                  <a
-                    href={link.href}
-                    className="text-slate-300 hover:text-white transition-colors"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
+              {visibleLinks.map((link) => {
+                const resolvedHref =
+                  (link.id === "about" ||
+                    link.label.trim().toLowerCase() === "about us") &&
+                  link.href === "#about"
+                    ? "/about"
+                    : link.href.startsWith("#")
+                      ? `/${link.href}`
+                      : link.href;
+                return (
+                  <li key={link.id}>
+                    <a
+                      href={resolvedHref}
+                      className="text-slate-300 hover:text-white transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -143,7 +153,7 @@ export function Footer({ general, header, footer, services }: FooterProps) {
               {services.slice(0, 6).map((service) => (
                 <li key={service.id}>
                   <a
-                    href="#services"
+                    href="/#services"
                     className="text-slate-300 hover:text-white transition-colors"
                   >
                     {service.title}

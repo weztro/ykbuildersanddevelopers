@@ -1,3 +1,4 @@
+import { createArchitecturalSvgBase64 } from "./attachments";
 import type {
   AllSiteSettings,
   PackageItem,
@@ -34,7 +35,7 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
       { id: "services", label: "Services", href: "#services", visible: true },
       { id: "packages", label: "Packages", href: "#packages", visible: true },
       { id: "projects", label: "Projects", href: "#projects", visible: true },
-      { id: "about", label: "About Us", href: "#about", visible: true },
+      { id: "about", label: "About Us", href: "/about", visible: true },
       { id: "contact", label: "Contact", href: "#contact", visible: true },
     ],
     ctaText: "Get a Quote",
@@ -45,8 +46,10 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
     headline: "Building Your Vision. Creating Your Future.",
     description:
       "From thoughtfully designed homes to exceptional construction projects, YK Builders & Developers brings your dream spaces to life with quality, precision, and trust.",
-    backgroundImageUrl:
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80",
+    backgroundImageUrl: createArchitecturalSvgBase64(
+      "YK Builders & Developers",
+      "BUILDING YOUR VISION"
+    ),
     primaryCtaText: "Explore Our Projects",
     primaryCtaHref: "#projects",
     secondaryCtaText: "Get a Free Quote",
@@ -108,9 +111,28 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
     title: "YK Builders & Developers | Premium Construction & Real Estate Development",
     metaDescription:
       "Trusted residential and commercial construction, architectural design, interior remodeling, and turnkey real estate development by YK Builders & Developers.",
-    ogImageUrl:
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+    ogImageUrl: createArchitecturalSvgBase64(
+      "YK Builders & Developers",
+      "CONSTRUCTION & REAL ESTATE"
+    ),
     allowIndexing: true,
+  },
+  about: {
+    eyebrow: "ABOUT YK BUILDERS & DEVELOPERS",
+    heading: "Leadership Built on Integrity & Craftsmanship",
+    companySummary:
+      "YK Builders & Developers is a full-service construction, architectural design, and real estate development firm dedicated to building enduring residential and commercial spaces. From transparent milestone billing to certified structural engineering, every project is guided by accountability and craftsmanship.",
+    founderName: "Founder & Managing Director",
+    founderRole: "Founder, YK Builders & Developers",
+    founderImageUrl: "",
+    founderBio:
+      "With a deep commitment to engineering rigor, timely delivery, and client trust, our founder established YK Builders & Developers to bring transparency and architectural excellence to every home and commercial landmark we build. Update this bio and upload the founder's portrait in the Admin Panel.",
+    visionTitle: "Our Vision",
+    visionText:
+      "To set the benchmark for trustworthy, sustainable, and architecturally timeless construction across every community we serve.",
+    missionTitle: "Our Mission",
+    missionText:
+      "To deliver structurally sound, thoughtfully designed spaces on schedule and within transparent budgets through skilled teams and certified materials.",
   },
 };
 
@@ -270,8 +292,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Replaceable architectural demo project. A contemporary 4-bedroom luxury villa featuring double-height living spaces, cantilevered balconies, and natural stone cladding.",
     images: [
-      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80",
-      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80",
+      createArchitecturalSvgBase64("The Aurelia Residence", "LUXURY VILLA"),
     ],
     completionYear: "2025",
     areaOrSpecs: "4,200 sq. ft. • G+2 Luxury Villa",
@@ -287,8 +308,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Replaceable architectural demo project. A Grade-A commercial office building with energy-efficient glazing, basement parking, and modern corporate lobbies.",
     images: [
-      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1400&q=80",
-      "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80",
+      createArchitecturalSvgBase64("Meridian Commercial Hub", "COMMERCIAL"),
     ],
     completionYear: "2024",
     areaOrSpecs: "18,500 sq. ft. • G+4 Commercial",
@@ -304,8 +324,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Replaceable architectural demo project. Boutique low-rise residential apartments designed for natural cross-ventilation, privacy, and landscaped rooftop amenities.",
     images: [
-      "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=80",
-      "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80",
+      createArchitecturalSvgBase64("Crestwood Enclave", "APARTMENTS"),
     ],
     completionYear: "2026",
     areaOrSpecs: "12 Boutique Units • Stilt + 4",
@@ -321,8 +340,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Replaceable architectural demo project. Turnkey urban family residence combining warm timber accents, minimalist concrete geometry, and skylight courtyards.",
     images: [
-      "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1400&q=80",
-      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=80",
+      createArchitecturalSvgBase64("Oakridge Modern Home", "RESIDENTIAL"),
     ],
     completionYear: "2025",
     areaOrSpecs: "3,450 sq. ft. • 4 BHK Duplex",
@@ -338,8 +356,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Replaceable architectural demo project. Full bespoke interior execution featuring fluted walnut paneling, custom stone islands, and architectural cove lighting.",
     images: [
-      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80",
-      "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=80",
+      createArchitecturalSvgBase64("Atelier Penthouse Interiors", "INTERIORS"),
     ],
     completionYear: "2025",
     areaOrSpecs: "2,900 sq. ft. • Turnkey Interiors",
@@ -355,8 +372,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Replaceable architectural demo project. Contemporary courtyard villa under active construction with rainwater harvesting and passive solar shading.",
     images: [
-      "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1400&q=80",
-      "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1400&q=80",
+      createArchitecturalSvgBase64("Sapphire Courtyard Villa", "ONGOING VILLA"),
     ],
     completionYear: "2026",
     areaOrSpecs: "3,800 sq. ft. • Ongoing Turnkey",

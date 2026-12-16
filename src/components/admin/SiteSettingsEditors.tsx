@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
-import React, { useState } from "react";
-import { Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { saveSiteSettingsSection } from "@/lib/firestore-service";
 import { ImageUploadField } from "./ImageUploadField";
 import type { AllSiteSettings } from "@/types/cms";
@@ -60,6 +60,10 @@ export function GeneralSettingsEditor({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setForm(settings.general);
+  }, [settings.general]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -69,8 +73,11 @@ export function GeneralSettingsEditor({
       await saveSiteSettingsSection("general", form);
       onUpdated({ ...settings, general: form });
       setSaved(true);
-    } catch {
-      setError("Failed to save general settings.");
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save general settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -114,13 +121,12 @@ export function GeneralSettingsEditor({
         </div>
       </div>
 
-      <ImageUploadField
-        label="Company Logo"
-        value={form.logoUrl}
-        folder="branding"
-        onChange={(url) => setForm({ ...form, logoUrl: url })}
-        helperText="Upload your official PNG/SVG logo. Replaces the default monogram across header, footer, and admin."
-      />
+      <div className="rounded-xl border border-slate-200 bg-[#F5F8FC] p-4 text-xs text-[#64748B]">
+        <strong className="text-[#0A2342]">Company Logos:</strong> Using static
+        brand logos (<code className="font-mono">/logo-white.png</code> on dark
+        backgrounds and <code className="font-mono">/logo-dark.png</code> on
+        light backgrounds).
+      </div>
 
       <ImageUploadField
         label="Website Favicon"
@@ -285,6 +291,10 @@ export function HeaderSettingsEditor({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setForm(settings.header);
+  }, [settings.header]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -294,11 +304,24 @@ export function HeaderSettingsEditor({
       await saveSiteSettingsSection("header", form);
       onUpdated({ ...settings, header: form });
       setSaved(true);
-    } catch {
-      setError("Failed to save header settings.");
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save header settings."
+      );
     } finally {
       setSaving(false);
     }
+  };
+
+  const moveNav = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= form.navLinks.length) return;
+    const updated = [...form.navLinks];
+    const tmp = updated[idx];
+    updated[idx] = updated[target];
+    updated[target] = tmp;
+    setForm({ ...form, navLinks: updated });
   };
 
   return (
@@ -314,8 +337,30 @@ export function HeaderSettingsEditor({
       </div>
 
       <div className="space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[#0A2342]">
-          Navigation Links
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#0A2342]">
+            Navigation Links
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setForm({
+                ...form,
+                navLinks: [
+                  ...form.navLinks,
+                  {
+                    id: `nav_${Date.now()}`,
+                    label: "New Link",
+                    href: "#contact",
+                    visible: true,
+                  },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-lg bg-[#F5F8FC] px-3 py-1.5 text-xs font-semibold text-[#123B6D] cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Link
+          </button>
         </div>
         {form.navLinks.map((link, idx) => (
           <div
@@ -331,7 +376,7 @@ export function HeaderSettingsEditor({
                 setForm({ ...form, navLinks: updated });
               }}
               placeholder="Label"
-              className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
             <input
               type="text"
@@ -342,7 +387,7 @@ export function HeaderSettingsEditor({
                 setForm({ ...form, navLinks: updated });
               }}
               placeholder="#section"
-              className="sm:col-span-5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="sm:col-span-4 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
             <label className="sm:col-span-2 flex items-center gap-2 text-xs font-semibold text-[#0A2342] cursor-pointer">
               <input
@@ -357,6 +402,39 @@ export function HeaderSettingsEditor({
               />
               Visible
             </label>
+            <div className="sm:col-span-2 flex items-center justify-end gap-1">
+              <button
+                type="button"
+                disabled={idx === 0}
+                onClick={() => moveNav(idx, -1)}
+                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-30 cursor-pointer"
+                title="Move up"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={idx === form.navLinks.length - 1}
+                onClick={() => moveNav(idx, 1)}
+                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-30 cursor-pointer"
+                title="Move down"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    navLinks: form.navLinks.filter((_, i) => i !== idx),
+                  })
+                }
+                className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100 cursor-pointer"
+                title="Delete link"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -400,6 +478,10 @@ export function HeroSettingsEditor({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setForm(settings.hero);
+  }, [settings.hero]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -409,8 +491,11 @@ export function HeroSettingsEditor({
       await saveSiteSettingsSection("hero", form);
       onUpdated({ ...settings, hero: form });
       setSaved(true);
-    } catch {
-      setError("Failed to save hero settings.");
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save hero settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -614,28 +699,47 @@ export function ContactAndFloatingEditor({
 }: SettingsEditorProps) {
   const [contactForm, setContactForm] = useState(settings.contact);
   const [floatingForm, setFloatingForm] = useState(settings.floating);
+  const [budgetText, setBudgetText] = useState(
+    settings.contact.budgetOptions.join("\n")
+  );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setContactForm(settings.contact);
+    setBudgetText(settings.contact.budgetOptions.join("\n"));
+    setFloatingForm(settings.floating);
+  }, [settings.contact, settings.floating]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setSaved(false);
     setError("");
+    const nextContact = {
+      ...contactForm,
+      budgetOptions: budgetText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    };
     try {
       await Promise.all([
-        saveSiteSettingsSection("contact", contactForm),
+        saveSiteSettingsSection("contact", nextContact),
         saveSiteSettingsSection("floating", floatingForm),
       ]);
       onUpdated({
         ...settings,
-        contact: contactForm,
+        contact: nextContact,
         floating: floatingForm,
       });
       setSaved(true);
-    } catch {
-      setError("Failed to save contact & floating settings.");
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save contact & floating settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -750,6 +854,17 @@ export function ContactAndFloatingEditor({
             Show Approximate Budget field
           </label>
         </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Budget Dropdown Options (one per line)
+          </label>
+          <textarea
+            rows={4}
+            value={budgetText}
+            onChange={(e) => setBudgetText(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
       </div>
 
       <div className="border-t border-slate-200 pt-6 space-y-4">
@@ -851,6 +966,10 @@ export function FooterSettingsEditor({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setForm(settings.footer);
+  }, [settings.footer]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -860,8 +979,11 @@ export function FooterSettingsEditor({
       await saveSiteSettingsSection("footer", form);
       onUpdated({ ...settings, footer: form });
       setSaved(true);
-    } catch {
-      setError("Failed to save footer settings.");
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save footer settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -944,6 +1066,10 @@ export function SeoSettingsEditor({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setForm(settings.seo);
+  }, [settings.seo]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -953,8 +1079,11 @@ export function SeoSettingsEditor({
       await saveSiteSettingsSection("seo", form);
       onUpdated({ ...settings, seo: form });
       setSaved(true);
-    } catch {
-      setError("Failed to save SEO settings.");
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save SEO settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -1017,6 +1146,180 @@ export function SeoSettingsEditor({
         />
         Allow search engine indexing
       </label>
+
+      <SaveBanner saving={saving} saved={saved} error={error} />
+    </form>
+  );
+}
+
+export function AboutSettingsEditor({
+  settings,
+  onUpdated,
+}: SettingsEditorProps) {
+  const [form, setForm] = useState(settings.about);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setForm(settings.about);
+  }, [settings.about]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSaved(false);
+    setError("");
+    try {
+      await saveSiteSettingsSection("about", form);
+      onUpdated({ ...settings, about: form });
+      setSaved(true);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save About Us settings."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5"
+    >
+      <div>
+        <h2 className="text-xl font-bold text-[#0A2342]">
+          About Us &amp; Founder Page (/about)
+        </h2>
+        <p className="text-sm text-[#64748B]">
+          Manage the company summary, founder portrait &amp; biography, and
+          vision/mission displayed on the /about page.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Eyebrow Text
+          </label>
+          <input
+            type="text"
+            value={form.eyebrow}
+            onChange={(e) => setForm({ ...form, eyebrow: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Page Heading
+          </label>
+          <input
+            type="text"
+            value={form.heading}
+            onChange={(e) => setForm({ ...form, heading: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+          Company Summary
+        </label>
+        <textarea
+          rows={3}
+          value={form.companySummary}
+          onChange={(e) =>
+            setForm({ ...form, companySummary: e.target.value })
+          }
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Founder Name
+          </label>
+          <input
+            type="text"
+            value={form.founderName}
+            onChange={(e) => setForm({ ...form, founderName: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Founder Role / Title
+          </label>
+          <input
+            type="text"
+            value={form.founderRole}
+            onChange={(e) => setForm({ ...form, founderRole: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+      </div>
+
+      <ImageUploadField
+        label="Founder Portrait Image"
+        value={form.founderImageUrl}
+        folder="founder"
+        onChange={(url) => setForm({ ...form, founderImageUrl: url })}
+      />
+
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+          Founder Biography
+        </label>
+        <textarea
+          rows={4}
+          value={form.founderBio}
+          onChange={(e) => setForm({ ...form, founderBio: e.target.value })}
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342]">
+            Vision Title &amp; Text
+          </label>
+          <input
+            type="text"
+            value={form.visionTitle}
+            onChange={(e) => setForm({ ...form, visionTitle: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+          />
+          <textarea
+            rows={3}
+            value={form.visionText}
+            onChange={(e) => setForm({ ...form, visionText: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+          />
+        </div>
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342]">
+            Mission Title &amp; Text
+          </label>
+          <input
+            type="text"
+            value={form.missionTitle}
+            onChange={(e) =>
+              setForm({ ...form, missionTitle: e.target.value })
+            }
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+          />
+          <textarea
+            rows={3}
+            value={form.missionText}
+            onChange={(e) => setForm({ ...form, missionText: e.target.value })}
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+          />
+        </div>
+      </div>
 
       <SaveBanner saving={saving} saved={saved} error={error} />
     </form>

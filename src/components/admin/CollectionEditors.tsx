@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { writeBatch, doc } from "firebase/firestore";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,14 +12,20 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { db } from "@/lib/firebase";
+import {
+  createArchitecturalSvgBase64,
+  deleteAttachmentById,
+  uploadAttachmentBase64,
+} from "@/lib/attachments";
 import {
   createDocument,
   deleteDocumentById,
   saveSiteSettingsSection,
-  uploadImageToStorage,
   upsertDocument,
 } from "@/lib/firestore-service";
 import { AVAILABLE_ICON_NAMES, DynamicIcon } from "@/lib/icons";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import { ImageUploadField } from "./ImageUploadField";
 import type {
   AllSiteSettings,
@@ -31,26 +38,49 @@ import type {
   WhyChooseUsItem,
 } from "@/types/cms";
 
-// Helper to reorder items in Firestore
-async function swapOrder<T extends { id: string; order: number }>(
+async function reorderCollectionItems<T extends { id: string; order: number }>(
   collectionName: string,
   items: T[],
   index: number,
   direction: -1 | 1,
-  onDone: (next: T[]) => void
+  onDone: (next: T[]) => void,
+  onError: (msg: string) => void,
+  mapItem?: (item: T, newIndex: number) => T
 ) {
   const targetIdx = index + direction;
   if (targetIdx < 0 || targetIdx >= items.length) return;
-  const updated = [...items];
-  const a = { ...updated[index], order: targetIdx + 1 };
-  const b = { ...updated[targetIdx], order: index + 1 };
-  updated[index] = b;
-  updated[targetIdx] = a;
-  onDone(updated);
-  await Promise.all([
-    upsertDocument(collectionName, a.id, a as unknown as Record<string, unknown>),
-    upsertDocument(collectionName, b.id, b as unknown as Record<string, unknown>),
-  ]);
+
+  const reordered = [...items];
+  const moved = reordered[index];
+  reordered[index] = reordered[targetIdx];
+  reordered[targetIdx] = moved;
+
+  const normalized = reordered.map((item, i) => {
+    const base = { ...item, order: i + 1 };
+    return mapItem ? mapItem(base, i) : base;
+  });
+
+  try {
+    const batch = writeBatch(db);
+    normalized.forEach((item) => {
+      const clean: Record<string, unknown> = {
+        ...(item as unknown as Record<string, unknown>),
+      };
+      delete clean.id;
+      batch.set(doc(db, collectionName, item.id), clean, { merge: true });
+    });
+    await batch.commit();
+    onDone(normalized);
+  } catch (err: unknown) {
+    onError(
+      (err as { message?: string })?.message ||
+        `Failed to save new order for ${collectionName}.`
+    );
+  }
+}
+
+function nextOrderValue<T extends { order?: number }>(items: T[]): number {
+  return Math.max(0, ...items.map((i) => i.order || 0)) + 1;
 }
 
 // ==========================================
@@ -65,22 +95,26 @@ export function ServicesManager({
 }) {
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const startNew = () =>
+  const startNew = () => {
+    setError("");
     setEditing({
       id: "",
       title: "",
       description: "",
       icon: "Building2",
       imageUrl: "",
-      order: items.length + 1,
+      order: nextOrderValue(items),
       enabled: true,
     });
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
     setSaving(true);
+    setError("");
     try {
       if (editing.id) {
         await upsertDocument(
@@ -97,6 +131,10 @@ export function ServicesManager({
         onChange([...items, { ...editing, id: newId }]);
       }
       setEditing(null);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save service."
+      );
     } finally {
       setSaving(false);
     }
@@ -104,8 +142,15 @@ export function ServicesManager({
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this service?")) return;
-    await deleteDocumentById("services", id);
-    onChange(items.filter((i) => i.id !== id));
+    setError("");
+    try {
+      await deleteDocumentById("services", id);
+      onChange(items.filter((i) => i.id !== id));
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to delete service."
+      );
+    }
   };
 
   return (
@@ -127,6 +172,12 @@ export function ServicesManager({
           <Plus className="h-4 w-4" /> Add Service
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {editing && (
         <form
@@ -254,7 +305,16 @@ export function ServicesManager({
             <div className="flex items-center gap-2 self-end sm:self-center">
               <button
                 type="button"
-                onClick={() => swapOrder("services", items, idx, -1, onChange)}
+                onClick={() =>
+                  reorderCollectionItems(
+                    "services",
+                    items,
+                    idx,
+                    -1,
+                    onChange,
+                    setError
+                  )
+                }
                 disabled={idx === 0}
                 className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
                 title="Move up"
@@ -263,7 +323,16 @@ export function ServicesManager({
               </button>
               <button
                 type="button"
-                onClick={() => swapOrder("services", items, idx, 1, onChange)}
+                onClick={() =>
+                  reorderCollectionItems(
+                    "services",
+                    items,
+                    idx,
+                    1,
+                    onChange,
+                    setError
+                  )
+                }
                 disabled={idx === items.length - 1}
                 className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
                 title="Move down"
@@ -305,8 +374,10 @@ export function PackagesManager({
   const [editing, setEditing] = useState<PackageItem | null>(null);
   const [featuresText, setFeaturesText] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const openEditor = (pkg: PackageItem) => {
+    setError("");
     setEditing(pkg);
     setFeaturesText(pkg.features.join("\n"));
   };
@@ -323,7 +394,7 @@ export function PackagesManager({
       popular: false,
       popularBadgeText: "Most Popular",
       ctaText: "Enquire Now",
-      order: items.length + 1,
+      order: nextOrderValue(items),
       enabled: true,
     });
 
@@ -331,6 +402,7 @@ export function PackagesManager({
     e.preventDefault();
     if (!editing || !editing.name.trim()) return;
     setSaving(true);
+    setError("");
     const payload: PackageItem = {
       ...editing,
       features: featuresText
@@ -354,6 +426,10 @@ export function PackagesManager({
         onChange([...items, { ...payload, id: newId }]);
       }
       setEditing(null);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save package."
+      );
     } finally {
       setSaving(false);
     }
@@ -361,8 +437,15 @@ export function PackagesManager({
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this package?")) return;
-    await deleteDocumentById("packages", id);
-    onChange(items.filter((i) => i.id !== id));
+    setError("");
+    try {
+      await deleteDocumentById("packages", id);
+      onChange(items.filter((i) => i.id !== id));
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to delete package."
+      );
+    }
   };
 
   return (
@@ -373,8 +456,8 @@ export function PackagesManager({
             Packages Management
           </h2>
           <p className="text-sm text-[#64748B]">
-            Update Silver, Gold, and Diamond packages, pricing visibility, and
-            features.
+            Update Silver, Gold, and Diamond packages, pricing visibility,
+            order, and features.
           </p>
         </div>
         <button
@@ -385,6 +468,12 @@ export function PackagesManager({
           <Plus className="h-4 w-4" /> Add Package
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {editing && (
         <form
@@ -555,11 +644,13 @@ export function PackagesManager({
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {items.map((pkg) => (
+        {items.map((pkg, idx) => (
           <div
             key={pkg.id}
             className={`rounded-2xl border p-5 bg-white shadow-sm flex flex-col justify-between ${
-              pkg.popular ? "border-[#D4AF37] ring-1 ring-[#D4AF37]" : "border-slate-200"
+              pkg.popular
+                ? "border-[#D4AF37] ring-1 ring-[#D4AF37]"
+                : "border-slate-200"
             }`}
           >
             <div>
@@ -578,16 +669,53 @@ export function PackagesManager({
               </div>
               <p className="mt-2 text-xs text-[#64748B]">{pkg.description}</p>
               <div className="mt-3 text-xs text-slate-500">
-                {pkg.features.length} features • {pkg.enabled ? "Visible" : "Hidden"}
+                {pkg.features.length} features •{" "}
+                {pkg.enabled ? "Visible" : "Hidden"}
               </div>
             </div>
             <div className="mt-5 flex items-center gap-2">
               <button
                 type="button"
+                onClick={() =>
+                  reorderCollectionItems(
+                    "packages",
+                    items,
+                    idx,
+                    -1,
+                    onChange,
+                    setError
+                  )
+                }
+                disabled={idx === 0}
+                className="rounded-lg border border-slate-200 p-2 text-slate-600 disabled:opacity-30 cursor-pointer"
+                title="Move left/up"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  reorderCollectionItems(
+                    "packages",
+                    items,
+                    idx,
+                    1,
+                    onChange,
+                    setError
+                  )
+                }
+                disabled={idx === items.length - 1}
+                className="rounded-lg border border-slate-200 p-2 text-slate-600 disabled:opacity-30 cursor-pointer"
+                title="Move right/down"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
                 onClick={() => openEditor(pkg)}
                 className="flex-1 rounded-xl bg-[#F5F8FC] py-2 text-xs font-semibold text-[#123B6D] hover:bg-[#123B6D] hover:text-white cursor-pointer"
               >
-                Edit Package
+                Edit
               </button>
               <button
                 type="button"
@@ -617,8 +745,10 @@ export function ProjectsManager({
   const [editing, setEditing] = useState<ProjectItem | null>(null);
   const [uploadingMulti, setUploadingMulti] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const startNew = () =>
+  const startNew = () => {
+    setError("");
     setEditing({
       id: "",
       title: "",
@@ -629,9 +759,10 @@ export function ProjectsManager({
       images: [],
       completionYear: String(new Date().getFullYear()),
       areaOrSpecs: "",
-      order: items.length + 1,
+      order: nextOrderValue(items),
       published: true,
     });
+  };
 
   const handleUploadMultiple = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -639,11 +770,20 @@ export function ProjectsManager({
     const files = Array.from(e.target.files || []);
     if (!files.length || !editing) return;
     setUploadingMulti(true);
+    setError("");
     try {
-      const urls = await Promise.all(
-        files.map((f) => uploadImageToStorage(f, "projects"))
+      const attachmentIds = await Promise.all(
+        files.map((f) => uploadAttachmentBase64(f, "projects"))
       );
-      setEditing({ ...editing, images: [...editing.images, ...urls] });
+      setEditing({
+        ...editing,
+        images: [...editing.images, ...attachmentIds],
+      });
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to upload project images."
+      );
     } finally {
       setUploadingMulti(false);
     }
@@ -653,6 +793,7 @@ export function ProjectsManager({
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
     setSaving(true);
+    setError("");
     try {
       if (editing.id) {
         await upsertDocument(
@@ -669,6 +810,10 @@ export function ProjectsManager({
         onChange([...items, { ...editing, id: newId }]);
       }
       setEditing(null);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save project."
+      );
     } finally {
       setSaving(false);
     }
@@ -676,8 +821,15 @@ export function ProjectsManager({
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this project?")) return;
-    await deleteDocumentById("projects", id);
-    onChange(items.filter((i) => i.id !== id));
+    setError("");
+    try {
+      await deleteDocumentById("projects", id);
+      onChange(items.filter((i) => i.id !== id));
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to delete project."
+      );
+    }
   };
 
   return (
@@ -688,7 +840,8 @@ export function ProjectsManager({
             Projects Management
           </h2>
           <p className="text-sm text-[#64748B]">
-            Add real company projects, upload multiple photos, reorder, and
+            Add real company projects, upload multiple Base64 photos (stored in{" "}
+            <code className="font-mono">attachments</code>), reorder, and
             publish.
           </p>
         </div>
@@ -700,6 +853,12 @@ export function ProjectsManager({
           <Plus className="h-4 w-4" /> Add Project
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {editing && (
         <form
@@ -827,7 +986,7 @@ export function ProjectsManager({
             />
           </div>
 
-          {/* Multi-Image Upload */}
+          {/* Multi-Image Base64 Upload */}
           <div className="space-y-3">
             <label className="block text-xs font-semibold uppercase text-[#0A2342]">
               Project Images ({editing.images.length})
@@ -837,7 +996,7 @@ export function ProjectsManager({
                 {uploadingMulti ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Uploading Images...
+                    Saving Base64 Images...
                   </>
                 ) : (
                   <>
@@ -862,20 +1021,20 @@ export function ProjectsManager({
                     key={i}
                     className="relative group overflow-hidden rounded-xl border border-slate-200 bg-white"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img}
+                    <AttachmentImage
+                      srcOrId={img}
                       alt={`Project ${i + 1}`}
                       className="h-24 w-full object-cover"
                     />
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        void deleteAttachmentById(img);
                         setEditing({
                           ...editing,
                           images: editing.images.filter((_, idx) => idx !== i),
-                        })
-                      }
+                        });
+                      }}
                       className="absolute top-1.5 right-1.5 rounded-full bg-red-600 p-1 text-white shadow cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -920,12 +1079,9 @@ export function ProjectsManager({
             className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
           >
             <div className="flex items-center gap-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  proj.images?.[0] ||
-                  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=60"
-                }
+              <AttachmentImage
+                srcOrId={proj.images?.[0]}
+                fallbackSrc={createArchitecturalSvgBase64(proj.title)}
                 alt={proj.title}
                 className="h-16 w-24 rounded-xl object-cover bg-slate-100 shrink-0"
               />
@@ -953,7 +1109,16 @@ export function ProjectsManager({
             <div className="flex items-center gap-2 self-end sm:self-center">
               <button
                 type="button"
-                onClick={() => swapOrder("projects", items, idx, -1, onChange)}
+                onClick={() =>
+                  reorderCollectionItems(
+                    "projects",
+                    items,
+                    idx,
+                    -1,
+                    onChange,
+                    setError
+                  )
+                }
                 disabled={idx === 0}
                 className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
               >
@@ -961,7 +1126,16 @@ export function ProjectsManager({
               </button>
               <button
                 type="button"
-                onClick={() => swapOrder("projects", items, idx, 1, onChange)}
+                onClick={() =>
+                  reorderCollectionItems(
+                    "projects",
+                    items,
+                    idx,
+                    1,
+                    onChange,
+                    setError
+                  )
+                }
                 disabled={idx === items.length - 1}
                 className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
               >
@@ -1009,15 +1183,25 @@ export function WhyChooseUsManager({
 
   const [editing, setEditing] = useState<WhyChooseUsItem | null>(null);
   const [savingItem, setSavingItem] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setStatsForm(settings.stats);
+  }, [settings.stats]);
 
   const handleSaveStats = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingStats(true);
     setSavedStats(false);
+    setError("");
     try {
       await saveSiteSettingsSection("stats", statsForm);
       onSettingsUpdated({ ...settings, stats: statsForm });
       setSavedStats(true);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save statistics."
+      );
     } finally {
       setSavingStats(false);
     }
@@ -1027,6 +1211,7 @@ export function WhyChooseUsManager({
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
     setSavingItem(true);
+    setError("");
     try {
       if (editing.id) {
         await upsertDocument(
@@ -1043,6 +1228,10 @@ export function WhyChooseUsManager({
         onChange([...items, { ...editing, id: newId }]);
       }
       setEditing(null);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save feature."
+      );
     } finally {
       setSavingItem(false);
     }
@@ -1050,6 +1239,12 @@ export function WhyChooseUsManager({
 
   return (
     <div className="space-y-8">
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
       {/* Verified Company Statistics */}
       <form
         onSubmit={handleSaveStats}
@@ -1157,7 +1352,7 @@ export function WhyChooseUsManager({
                 title: "",
                 description: "",
                 icon: "Award",
-                order: items.length + 1,
+                order: nextOrderValue(items),
                 enabled: true,
               })
             }
@@ -1239,7 +1434,7 @@ export function WhyChooseUsManager({
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"
@@ -1257,7 +1452,41 @@ export function WhyChooseUsManager({
                   </p>
                 </div>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    reorderCollectionItems(
+                      "whyChooseUs",
+                      items,
+                      idx,
+                      -1,
+                      onChange,
+                      setError
+                    )
+                  }
+                  disabled={idx === 0}
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-30 cursor-pointer"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    reorderCollectionItems(
+                      "whyChooseUs",
+                      items,
+                      idx,
+                      1,
+                      onChange,
+                      setError
+                    )
+                  }
+                  disabled={idx === items.length - 1}
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-30 cursor-pointer"
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setEditing(item)}
@@ -1297,11 +1526,13 @@ export function ProcessManager({
 }) {
   const [editing, setEditing] = useState<ProcessStepItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.title.trim()) return;
     setSaving(true);
+    setError("");
     try {
       if (editing.id) {
         await upsertDocument(
@@ -1318,6 +1549,10 @@ export function ProcessManager({
         onChange([...items, { ...editing, id: newId }]);
       }
       setEditing(null);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save step."
+      );
     } finally {
       setSaving(false);
     }
@@ -1342,7 +1577,7 @@ export function ProcessManager({
               stepNumber: items.length + 1,
               title: "",
               description: "",
-              order: items.length + 1,
+              order: nextOrderValue(items),
             })
           }
           className="inline-flex items-center gap-2 rounded-xl bg-[#123B6D] px-4 py-2.5 text-sm font-semibold text-white cursor-pointer"
@@ -1350,6 +1585,12 @@ export function ProcessManager({
           <Plus className="h-4 w-4" /> Add Step
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {editing && (
         <form
@@ -1428,7 +1669,15 @@ export function ProcessManager({
               <button
                 type="button"
                 onClick={() =>
-                  swapOrder("processSteps", items, idx, -1, onChange)
+                  reorderCollectionItems(
+                    "processSteps",
+                    items,
+                    idx,
+                    -1,
+                    onChange,
+                    setError,
+                    (item, newIdx) => ({ ...item, stepNumber: newIdx + 1 })
+                  )
                 }
                 disabled={idx === 0}
                 className="rounded-lg border border-slate-200 p-2 disabled:opacity-30 cursor-pointer"
@@ -1438,7 +1687,15 @@ export function ProcessManager({
               <button
                 type="button"
                 onClick={() =>
-                  swapOrder("processSteps", items, idx, 1, onChange)
+                  reorderCollectionItems(
+                    "processSteps",
+                    items,
+                    idx,
+                    1,
+                    onChange,
+                    setError,
+                    (item, newIdx) => ({ ...item, stepNumber: newIdx + 1 })
+                  )
                 }
                 disabled={idx === items.length - 1}
                 className="rounded-lg border border-slate-200 p-2 disabled:opacity-30 cursor-pointer"
@@ -1483,11 +1740,13 @@ export function TestimonialsManager({
 }) {
   const [editing, setEditing] = useState<TestimonialItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.customerName.trim()) return;
     setSaving(true);
+    setError("");
     try {
       const cleanItem = { ...editing, isDemo: false };
       if (cleanItem.id) {
@@ -1505,6 +1764,10 @@ export function TestimonialsManager({
         onChange([...items, { ...cleanItem, id: newId }]);
       }
       setEditing(null);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message || "Failed to save testimonial."
+      );
     } finally {
       setSaving(false);
     }
@@ -1518,7 +1781,7 @@ export function TestimonialsManager({
             Testimonials Management
           </h2>
           <p className="text-sm text-[#64748B]">
-            Add verified customer reviews, ratings, and photos.
+            Add verified customer reviews, ratings, reorder, and photos.
           </p>
         </div>
         <button
@@ -1531,7 +1794,7 @@ export function TestimonialsManager({
               text: "",
               imageUrl: "",
               rating: 5,
-              order: items.length + 1,
+              order: nextOrderValue(items),
               published: true,
             })
           }
@@ -1540,6 +1803,12 @@ export function TestimonialsManager({
           <Plus className="h-4 w-4" /> Add Testimonial
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {editing && (
         <form
@@ -1630,7 +1899,7 @@ export function TestimonialsManager({
       )}
 
       <div className="space-y-3">
-        {items.map((t) => (
+        {items.map((t, idx) => (
           <div
             key={t.id}
             className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4"
@@ -1657,6 +1926,40 @@ export function TestimonialsManager({
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  reorderCollectionItems(
+                    "testimonials",
+                    items,
+                    idx,
+                    -1,
+                    onChange,
+                    setError
+                  )
+                }
+                disabled={idx === 0}
+                className="rounded-lg border border-slate-200 p-2 disabled:opacity-30 cursor-pointer"
+              >
+                <ArrowUp className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  reorderCollectionItems(
+                    "testimonials",
+                    items,
+                    idx,
+                    1,
+                    onChange,
+                    setError
+                  )
+                }
+                disabled={idx === items.length - 1}
+                className="rounded-lg border border-slate-200 p-2 disabled:opacity-30 cursor-pointer"
+              >
+                <ArrowDown className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => setEditing(t)}

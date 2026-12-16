@@ -2,13 +2,17 @@
 
 import React, { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
-import { uploadImageToStorage } from "@/lib/firestore-service";
+import {
+  deleteAttachmentById,
+  uploadAttachmentBase64,
+} from "@/lib/attachments";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
 
 interface ImageUploadFieldProps {
   label: string;
   value: string;
   folder: string;
-  onChange: (url: string) => void;
+  onChange: (attachmentIdOrUrl: string) => void;
   helperText?: string;
 }
 
@@ -39,16 +43,22 @@ export function ImageUploadField({
     setError("");
     setUploading(true);
     try {
-      const url = await uploadImageToStorage(file, folder);
-      onChange(url);
-    } catch {
-      setError(
-        "Upload failed. Ensure Firebase Storage is enabled and Storage Rules allow admin uploads."
-      );
+      const attachmentId = await uploadAttachmentBase64(file, folder);
+      onChange(attachmentId);
+    } catch (err: unknown) {
+      const msg =
+        (err as { message?: string })?.message ||
+        "Upload failed. Ensure Firestore rules allow admin writes to 'attachments'.";
+      setError(msg);
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
     }
+  };
+
+  const handleClear = () => {
+    void deleteAttachmentById(value);
+    onChange("");
   };
 
   return (
@@ -59,10 +69,10 @@ export function ImageUploadField({
 
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
         <input
-          type="url"
+          type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="https://... or upload an image"
+          placeholder="Attachment ID (auto-generated on upload)"
           className="flex-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#172033] outline-none focus:border-[#123B6D]"
         />
 
@@ -83,12 +93,12 @@ export function ImageUploadField({
             {uploading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Uploading...
+                Saving Base64...
               </>
             ) : (
               <>
                 <ImagePlus className="h-4 w-4" />
-                Upload
+                Upload Image
               </>
             )}
           </button>
@@ -96,7 +106,7 @@ export function ImageUploadField({
           {value && (
             <button
               type="button"
-              onClick={() => onChange("")}
+              onClick={handleClear}
               title="Clear image"
               className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-red-600 hover:bg-red-100 cursor-pointer"
             >
@@ -110,13 +120,17 @@ export function ImageUploadField({
       {error && <p className="text-xs text-red-600">{error}</p>}
 
       {value && (
-        <div className="mt-2 inline-block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={value}
+        <div className="mt-2 inline-flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+          <AttachmentImage
+            srcOrId={value}
             alt={label}
             className="h-20 w-auto max-w-[220px] rounded-lg object-contain"
           />
+          {!value.startsWith("http") && !value.startsWith("data:") && (
+            <span className="pr-2 font-mono text-[11px] text-[#64748B]">
+              ID: {value}
+            </span>
+          )}
         </div>
       )}
     </div>

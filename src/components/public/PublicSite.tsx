@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
+import { resolveAttachmentUrl } from "@/lib/attachments";
 import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
@@ -43,20 +44,51 @@ export function PublicSite() {
     };
   }, []);
 
-  // Update document title & favicon dynamically from SEO/General settings
+  // Update document title, meta description, robots, & favicon dynamically from SEO/General settings
   useEffect(() => {
     if (data.settings.seo.title) {
       document.title = data.settings.seo.title;
     }
-    if (data.settings.general.faviconUrl) {
-      const link =
-        (document.querySelector("link[rel*='icon']") as HTMLLinkElement) ||
-        document.createElement("link");
-      link.rel = "icon";
-      link.href = data.settings.general.faviconUrl;
-      document.head.appendChild(link);
+    if (data.settings.seo.metaDescription) {
+      let metaDesc = document.querySelector(
+        "meta[name='description']"
+      ) as HTMLMetaElement | null;
+      if (!metaDesc) {
+        metaDesc = document.createElement("meta");
+        metaDesc.name = "description";
+        document.head.appendChild(metaDesc);
+      }
+      metaDesc.content = data.settings.seo.metaDescription;
     }
-  }, [data.settings.seo.title, data.settings.general.faviconUrl]);
+    let metaRobots = document.querySelector(
+      "meta[name='robots']"
+    ) as HTMLMetaElement | null;
+    if (!metaRobots) {
+      metaRobots = document.createElement("meta");
+      metaRobots.name = "robots";
+      document.head.appendChild(metaRobots);
+    }
+    metaRobots.content = data.settings.seo.allowIndexing
+      ? "index,follow"
+      : "noindex,nofollow";
+
+    if (data.settings.general.faviconUrl) {
+      resolveAttachmentUrl(data.settings.general.faviconUrl).then((url) => {
+        if (!url) return;
+        const link =
+          (document.querySelector("link[rel*='icon']") as HTMLLinkElement) ||
+          document.createElement("link");
+        link.rel = "icon";
+        link.href = url;
+        document.head.appendChild(link);
+      });
+    }
+  }, [
+    data.settings.seo.title,
+    data.settings.seo.metaDescription,
+    data.settings.seo.allowIndexing,
+    data.settings.general.faviconUrl,
+  ]);
 
   const scrollToQuote = (subject?: string) => {
     if (subject) {

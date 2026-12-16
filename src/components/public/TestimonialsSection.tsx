@@ -3,6 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Quote, Star } from "lucide-react";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import type { TestimonialItem } from "@/types/cms";
 
 interface TestimonialsSectionProps {
@@ -60,9 +61,8 @@ export function TestimonialsSection({
 
               <div className="mt-6 flex items-center gap-3.5 border-t border-slate-100 pt-5">
                 {t.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={t.imageUrl}
+                  <AttachmentImage
+                    srcOrId={t.imageUrl}
                     alt={t.customerName}
                     className="h-11 w-11 rounded-full object-cover border border-slate-200"
                     loading="lazy"
