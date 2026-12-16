@@ -16,7 +16,7 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
     logoUrl: "",
     faviconUrl: "",
     description:
-      "A trusted construction, architectural design, and real estate development company committed to structural excellence, transparent pricing, and enduring craftsmanship.",
+      "A trusted construction and architectural design company committed to structural excellence, transparent pricing, and enduring craftsmanship.",
     phone: "+91 98765 43210",
     whatsappNumber: "919876543210",
     email: "info@ykbuilders.com",
@@ -108,12 +108,12 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
     showNewsletterOrCta: true,
   },
   seo: {
-    title: "YK Builders & Developers | Premium Construction & Real Estate Development",
+    title: "YK Builders & Developers | Premium Construction & Architectural Design",
     metaDescription:
-      "Trusted residential and commercial construction, architectural design, interior remodeling, and turnkey real estate development by YK Builders & Developers.",
+      "Trusted residential and commercial construction, architectural design, interior remodeling, and turnkey building solutions by YK Builders & Developers.",
     ogImageUrl: createArchitecturalSvgBase64(
       "YK Builders & Developers",
-      "CONSTRUCTION & REAL ESTATE"
+      "CONSTRUCTION & ARCHITECTURE"
     ),
     allowIndexing: true,
   },
@@ -121,7 +121,7 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
     eyebrow: "ABOUT YK BUILDERS & DEVELOPERS",
     heading: "Leadership Built on Integrity & Craftsmanship",
     companySummary:
-      "YK Builders & Developers is a full-service construction, architectural design, and real estate development firm dedicated to building enduring residential and commercial spaces. From transparent milestone billing to certified structural engineering, every project is guided by accountability and craftsmanship.",
+      "YK Builders & Developers is a full-service construction and architectural design firm dedicated to building enduring residential and commercial spaces. From transparent milestone billing to certified structural engineering, every project is guided by accountability and craftsmanship.",
     founderName: "Founder & Managing Director",
     founderRole: "Founder, YK Builders & Developers",
     founderImageUrl: "",
@@ -183,21 +183,12 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     enabled: true,
   },
   {
-    id: "real-estate-development",
-    title: "Real Estate Development",
-    description:
-      "End-to-end land development, residential enclaves, and investment-grade properties delivered with clear legal documentation.",
-    icon: "Landmark",
-    order: 6,
-    enabled: true,
-  },
-  {
     id: "construction-planning",
     title: "Construction Planning",
     description:
       "Detailed BOQs, material scheduling, statutory approval support, and cost forecasting before ground is broken.",
     icon: "ClipboardList",
-    order: 7,
+    order: 6,
     enabled: true,
   },
   {
@@ -206,7 +197,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     description:
       "Dedicated site engineers, daily quality checks, and transparent milestone reporting from foundation to handover.",
     icon: "ShieldCheck",
-    order: 8,
+    order: 7,
     enabled: true,
   },
 ];

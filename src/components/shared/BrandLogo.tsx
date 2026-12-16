@@ -41,7 +41,7 @@ export function BrandLogo({
               isLight ? "text-[#D4AF37]" : "text-[#123B6D]"
             }`}
           >
-            Construction &amp; Real Estate
+            Construction &amp; Architecture
           </span>
         </div>
       )}

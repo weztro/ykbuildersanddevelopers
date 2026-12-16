@@ -16,9 +16,9 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title:
-    "YK Builders & Developers | Premium Construction & Real Estate Development",
+    "YK Builders & Developers | Premium Construction & Architectural Design",
   description:
-    "Trusted residential and commercial construction, architectural design, interior remodeling, and turnkey real estate development by YK Builders & Developers.",
+    "Trusted residential and commercial construction, architectural design, interior remodeling, and turnkey building solutions by YK Builders & Developers.",
   icons: {
     icon: "/favicon.png",
     shortcut: "/favicon.png",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "YK Builders & Developers",
     description:
-      "Building Your Vision. Creating Your Future. Trusted construction, architecture, and real estate development.",
+      "Building Your Vision. Creating Your Future. Trusted construction, architecture, and interior design.",
     type: "website",
   },
 };
