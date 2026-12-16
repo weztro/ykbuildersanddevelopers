@@ -551,12 +551,13 @@ export function HeroSettingsEditor({
         />
       </div>
 
-      <ImageUploadField
-        label="Hero Background Image"
-        value={form.backgroundImageUrl}
-        folder="hero"
-        onChange={(url) => setForm({ ...form, backgroundImageUrl: url })}
-      />
+      <div className="rounded-xl border border-slate-200 bg-[#F5F8FC] p-4 text-xs text-[#64748B]">
+        <strong className="text-[#0A2342]">Hero Background Image:</strong>{" "}
+        Served statically from <code className="font-mono">/hero-bg.jpg</code>{" "}
+        for instant first-paint loading. Replace{" "}
+        <code className="font-mono">public/hero-bg.jpg</code> in the project
+        repository anytime to update it.
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>

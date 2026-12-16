@@ -3,16 +3,13 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
-import { createArchitecturalSvgBase64 } from "@/lib/attachments";
-import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import type { HeroSettings } from "@/types/cms";
 
 interface HeroSectionProps {
   hero: HeroSettings;
-  isLoading?: boolean;
 }
 
-export function HeroSection({ hero, isLoading = false }: HeroSectionProps) {
+export function HeroSection({ hero }: HeroSectionProps) {
   const containerRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -36,26 +33,21 @@ export function HeroSection({ hero, isLoading = false }: HeroSectionProps) {
       ref={containerRef}
       className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden bg-[#0A2342] text-white"
     >
-      {/* Parallax Architectural Background */}
+      {/* Static Architectural Background (instant 0ms load) */}
       <motion.div
         style={{ y: bgY }}
-        initial={{ scale: 1.06, opacity: 0.7 }}
+        initial={{ scale: 1.04, opacity: 0.92 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1.1, ease: "easeOut" }}
+        transition={{ duration: 0.9, ease: "easeOut" }}
         className="absolute inset-0 z-0"
       >
-        {!isLoading && (
-          <AttachmentImage
-            srcOrId={hero.backgroundImageUrl}
-            fallbackSrc={createArchitecturalSvgBase64(
-              "YK Builders & Developers",
-              "BUILDING YOUR VISION"
-            )}
-            loadingClassName="bg-[#0A2342]"
-            alt="Luxury architectural home built by YK Builders & Developers"
-            className="h-full w-full object-cover object-center"
-          />
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/hero-bg.jpg"
+          fetchPriority="high"
+          alt="Luxury architectural home built by YK Builders & Developers"
+          className="h-full w-full object-cover object-center"
+        />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0A2342]/95 via-[#0A2342]/80 to-[#0A2342]/45" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A2342] via-transparent to-transparent opacity-80" />
       </motion.div>

@@ -129,7 +129,7 @@ export function PublicSite() {
         />
 
         <main className="flex-1">
-          <HeroSection hero={data.settings.hero} isLoading={!ready} />
+          <HeroSection hero={data.settings.hero} />
 
           <ServicesSection
             services={data.services}
