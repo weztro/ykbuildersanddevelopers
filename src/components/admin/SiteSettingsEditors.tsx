@@ -1794,6 +1794,14 @@ export function AboutSettingsEditor({
         </div>
       </div>
 
+      <ImageUploadField
+        label="Founder Portrait Image"
+        value={form.founderImageUrl}
+        folder="founder"
+        onChange={(url) => setForm({ ...form, founderImageUrl: url })}
+        helperText="Upload a vertical 3:4 portrait (stored as Base64 in attachments). Leave blank to use the default /founder.jpg."
+      />
+
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
           Founder Biography

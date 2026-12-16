@@ -4,32 +4,51 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
 import { ArrowRight, Building2, Compass, Target } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
 import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
-  getPublicSiteData,
   recordSiteVisit,
   subscribePublicSiteData,
   type PublicSiteData,
 } from "@/lib/firestore-service";
+import { AttachmentImage } from "@/components/shared/AttachmentImage";
+import { BuildingLoader } from "@/components/shared/BuildingLoader";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { FloatingContact } from "./FloatingContact";
 
 export function AboutPageClient() {
   const [data, setData] = useState<PublicSiteData>(getDefaultPublicData);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     void initAnalytics();
     void recordSiteVisit("/about");
 
-    let mounted = true;
-    getPublicSiteData().then((fetched) => {
-      if (mounted) setData(fetched);
-    });
+    try {
+      const cached = window.localStorage.getItem("yk_public_site_cache");
+      if (cached) {
+        setData(JSON.parse(cached) as PublicSiteData);
+        setReady(true);
+      }
+    } catch {
+      // ignore
+    }
 
+    let mounted = true;
     const unsub = subscribePublicSiteData((liveData) => {
-      if (mounted) setData(liveData);
+      if (!mounted) return;
+      setData(liveData);
+      setReady(true);
+      try {
+        window.localStorage.setItem(
+          "yk_public_site_cache",
+          JSON.stringify(liveData)
+        );
+      } catch {
+        // ignore
+      }
     });
 
     return () => {
@@ -43,6 +62,19 @@ export function AboutPageClient() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-white text-[#172033]">
+        <AnimatePresence>
+          {!ready && (
+            <motion.div
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-white"
+            >
+              <BuildingLoader label="Loading About YK Builders..." />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <Header general={general} header={header} />
 
         <main className="flex-1">
@@ -57,10 +89,10 @@ export function AboutPageClient() {
                   className="lg:col-span-5"
                 >
                   <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white aspect-[3/4] max-w-[440px] mx-auto lg:mx-0 w-full shadow-xl">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/founder.jpg"
-                      fetchPriority="high"
+                    <AttachmentImage
+                      srcOrId={about.founderImageUrl}
+                      fallbackSrc="/founder.jpg"
+                      loadingClassName="bg-[#F5F8FC]"
                       alt={about.founderName}
                       className="h-full w-full object-cover object-top"
                     />

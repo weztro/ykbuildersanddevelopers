@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { MotionConfig } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { resolveAttachmentUrl } from "@/lib/attachments";
+import { BuildingLoader } from "@/components/shared/BuildingLoader";
 import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
@@ -125,6 +126,19 @@ export function PublicSite() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-white text-[#172033]">
+        <AnimatePresence>
+          {!ready && (
+            <motion.div
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-white"
+            >
+              <BuildingLoader label="Building Your Experience..." />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <Header
           general={data.settings.general}
           header={data.settings.header}
