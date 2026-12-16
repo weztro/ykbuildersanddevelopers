@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
-import { ArrowRight, Building2, Compass, Target, User } from "lucide-react";
+import { ArrowRight, Building2, Compass, Target } from "lucide-react";
 import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
@@ -12,7 +12,6 @@ import {
   subscribePublicSiteData,
   type PublicSiteData,
 } from "@/lib/firestore-service";
-import { AttachmentImage } from "@/components/shared/AttachmentImage";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { FloatingContact } from "./FloatingContact";
@@ -56,29 +55,16 @@ export function AboutPageClient() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="lg:col-span-6"
+                  className="lg:col-span-5"
                 >
-                  <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#123B6D]/40 aspect-[4/4.6] max-h-[600px] w-full shadow-2xl">
-                    {about.founderImageUrl ? (
-                      <AttachmentImage
-                        srcOrId={about.founderImageUrl}
-                        alt={about.founderName}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center text-white/70">
-                        <div className="flex h-28 w-28 items-center justify-center rounded-full bg-white/10 text-[#D4AF37]">
-                          <User className="h-14 w-14" />
-                        </div>
-                        <p className="mt-4 text-base font-semibold text-white">
-                          Founder Portrait
-                        </p>
-                        <p className="mt-1 text-xs text-slate-300">
-                          Upload the founder&apos;s photo in Admin → About Us &amp;
-                          Founder
-                        </p>
-                      </div>
-                    )}
+                  <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#123B6D]/40 aspect-[3/4] max-w-[440px] mx-auto lg:mx-0 w-full shadow-2xl">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/founder.jpg"
+                      fetchPriority="high"
+                      alt={about.founderName}
+                      className="h-full w-full object-cover object-top"
+                    />
                     <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#0A2342]/95 via-[#0A2342]/60 to-transparent p-6 text-white">
                       <div className="text-xl font-bold">
                         {about.founderName}
@@ -94,7 +80,7 @@ export function AboutPageClient() {
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="lg:col-span-6 space-y-5"
+                  className="lg:col-span-7 space-y-5"
                 >
                   <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-white/5 px-4 py-1 text-xs font-bold uppercase tracking-[0.22em] text-[#D4AF37]">
                     About The Founder
