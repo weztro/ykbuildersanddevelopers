@@ -6,12 +6,10 @@ import {
   Award,
   Briefcase,
   Building2,
-  Database,
   ExternalLink,
   FileText,
   Globe,
   Image as ImageIcon,
-  Layers,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -34,7 +32,6 @@ import {
   getEnquiries,
   getSiteSettings,
   getSiteVisitors,
-  seedDefaultContentToFirestore,
 } from "@/lib/firestore-service";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import {
@@ -149,8 +146,6 @@ export function AdminDashboard({
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
   const [visitors, setVisitors] = useState<SiteVisitorItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [seeding, setSeeding] = useState(false);
-  const [seedMessage, setSeedMessage] = useState("");
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -194,24 +189,6 @@ export function AdminDashboard({
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
-
-  const handleSeedDefaults = async () => {
-    setSeeding(true);
-    setSeedMessage("");
-    try {
-      await seedDefaultContentToFirestore();
-      await loadAll();
-      setSeedMessage(
-        "Default website content has been initialized in Firestore."
-      );
-    } catch {
-      setSeedMessage(
-        "Could not initialize Firestore. Check your Firestore Security Rules and admin allowlist."
-      );
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -399,35 +376,6 @@ export function AdminDashboard({
                         {testimonials.filter((t) => t.published).length}
                       </div>
                     </div>
-                  </div>
-
-                  {/* Quick Actions & Firestore Seed */}
-                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-lg font-bold text-[#0A2342] flex items-center gap-2">
-                        <Database className="h-5 w-5 text-[#123B6D]" />
-                        Firestore Content Setup
-                      </h2>
-                      <p className="text-sm text-[#64748B] mt-1">
-                        First time setting up? Initialize Firestore with the
-                        default services, packages, process steps, and site
-                        settings so you can customize everything immediately.
-                      </p>
-                      {seedMessage && (
-                        <p className="mt-2 text-xs font-semibold text-emerald-700">
-                          {seedMessage}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={seeding}
-                      onClick={handleSeedDefaults}
-                      className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[#123B6D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0A2342] disabled:opacity-60 cursor-pointer"
-                    >
-                      <Layers className="h-4 w-4" />
-                      {seeding ? "Initializing..." : "Initialize Default Content"}
-                    </button>
                   </div>
 
                   {/* Quick Navigation Grid */}
