@@ -202,33 +202,67 @@ export async function getPublicSiteData(): Promise<PublicSiteData> {
   }
 }
 
+export function stripUndefined<T extends Record<string, unknown>>(
+  obj: T
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined && k !== "id") {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 export function subscribePublicSiteData(
   onChange: (data: PublicSiteData) => void
 ): Unsubscribe {
-  let current = getDefaultPublicData();
+  const defaults = getDefaultPublicData();
   let isInitialized = false;
+  let settings: AllSiteSettings = defaults.settings;
+
+  let rawServices: ServiceItem[] | null = null;
+  let rawPackages: PackageItem[] | null = null;
+  let rawProjects: ProjectItem[] | null = null;
+  let rawWhy: WhyChooseUsItem[] | null = null;
+  let rawProcess: ProcessStepItem[] | null = null;
+  let rawTestimonials: TestimonialItem[] | null = null;
 
   const unsubs: Unsubscribe[] = [];
 
-  const safeEmit = () => {
-    onChange({ ...current });
+  const sortByOrder = <T extends { order?: number }>(arr: T[]): T[] =>
+    [...arr].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const pickList = <T,>(raw: T[] | null, fallback: T[]): T[] => {
+    if (raw === null) return fallback;
+    if (raw.length === 0 && !isInitialized) return fallback;
+    return raw;
   };
 
-  const sortByOrder = <T extends { order?: number }>(arr: T[]): T[] =>
-    arr.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const emit = () => {
+    onChange({
+      settings,
+      services: pickList(rawServices, defaults.services),
+      packages: pickList(rawPackages, defaults.packages),
+      projects: pickList(rawProjects, defaults.projects),
+      whyChooseUs: pickList(rawWhy, defaults.whyChooseUs),
+      processSteps: pickList(rawProcess, defaults.processSteps),
+      testimonials: pickList(rawTestimonials, defaults.testimonials),
+    });
+  };
 
   try {
     unsubs.push(
       onSnapshot(
         collection(db, "siteSettings"),
         (snap) => {
-          if (!snap.empty) isInitialized = true;
+          isInitialized = !snap.empty;
           const docsMap: Record<string, Record<string, unknown>> = {};
           snap.forEach((d) => {
             docsMap[d.id] = d.data() as Record<string, unknown>;
           });
-          current = { ...current, settings: mergeSettings(docsMap) };
-          safeEmit();
+          settings = mergeSettings(docsMap);
+          emit();
         },
         () => {}
       )
@@ -238,18 +272,13 @@ export function subscribePublicSiteData(
       onSnapshot(
         query(collection(db, "services"), where("enabled", "==", true)),
         (snap) => {
-          if (!snap.empty || isInitialized) {
-            current = {
-              ...current,
-              services: sortByOrder(
-                snap.docs.map((d) => ({
-                  ...(d.data() as Omit<ServiceItem, "id">),
-                  id: d.id,
-                }))
-              ),
-            };
-            safeEmit();
-          }
+          rawServices = sortByOrder(
+            snap.docs.map((d) => ({
+              ...(d.data() as Omit<ServiceItem, "id">),
+              id: d.id,
+            }))
+          );
+          emit();
         },
         () => {}
       )
@@ -259,18 +288,13 @@ export function subscribePublicSiteData(
       onSnapshot(
         query(collection(db, "packages"), where("enabled", "==", true)),
         (snap) => {
-          if (!snap.empty || isInitialized) {
-            current = {
-              ...current,
-              packages: sortByOrder(
-                snap.docs.map((d) => ({
-                  ...(d.data() as Omit<PackageItem, "id">),
-                  id: d.id,
-                }))
-              ),
-            };
-            safeEmit();
-          }
+          rawPackages = sortByOrder(
+            snap.docs.map((d) => ({
+              ...(d.data() as Omit<PackageItem, "id">),
+              id: d.id,
+            }))
+          );
+          emit();
         },
         () => {}
       )
@@ -280,18 +304,13 @@ export function subscribePublicSiteData(
       onSnapshot(
         query(collection(db, "projects"), where("published", "==", true)),
         (snap) => {
-          if (!snap.empty || isInitialized) {
-            current = {
-              ...current,
-              projects: sortByOrder(
-                snap.docs.map((d) => ({
-                  ...(d.data() as Omit<ProjectItem, "id">),
-                  id: d.id,
-                }))
-              ),
-            };
-            safeEmit();
-          }
+          rawProjects = sortByOrder(
+            snap.docs.map((d) => ({
+              ...(d.data() as Omit<ProjectItem, "id">),
+              id: d.id,
+            }))
+          );
+          emit();
         },
         () => {}
       )
@@ -301,18 +320,13 @@ export function subscribePublicSiteData(
       onSnapshot(
         query(collection(db, "whyChooseUs"), where("enabled", "==", true)),
         (snap) => {
-          if (!snap.empty || isInitialized) {
-            current = {
-              ...current,
-              whyChooseUs: sortByOrder(
-                snap.docs.map((d) => ({
-                  ...(d.data() as Omit<WhyChooseUsItem, "id">),
-                  id: d.id,
-                }))
-              ),
-            };
-            safeEmit();
-          }
+          rawWhy = sortByOrder(
+            snap.docs.map((d) => ({
+              ...(d.data() as Omit<WhyChooseUsItem, "id">),
+              id: d.id,
+            }))
+          );
+          emit();
         },
         () => {}
       )
@@ -320,18 +334,15 @@ export function subscribePublicSiteData(
 
     unsubs.push(
       onSnapshot(
-        query(collection(db, "processSteps"), orderBy("order", "asc")),
+        collection(db, "processSteps"),
         (snap) => {
-          if (!snap.empty || isInitialized) {
-            current = {
-              ...current,
-              processSteps: snap.docs.map((d) => ({
-                ...(d.data() as Omit<ProcessStepItem, "id">),
-                id: d.id,
-              })),
-            };
-            safeEmit();
-          }
+          rawProcess = sortByOrder(
+            snap.docs.map((d) => ({
+              ...(d.data() as Omit<ProcessStepItem, "id">),
+              id: d.id,
+            }))
+          );
+          emit();
         },
         () => {}
       )
@@ -341,18 +352,13 @@ export function subscribePublicSiteData(
       onSnapshot(
         query(collection(db, "testimonials"), where("published", "==", true)),
         (snap) => {
-          if (!snap.empty || isInitialized) {
-            current = {
-              ...current,
-              testimonials: sortByOrder(
-                snap.docs.map((d) => ({
-                  ...(d.data() as Omit<TestimonialItem, "id">),
-                  id: d.id,
-                }))
-              ),
-            };
-            safeEmit();
-          }
+          rawTestimonials = sortByOrder(
+            snap.docs.map((d) => ({
+              ...(d.data() as Omit<TestimonialItem, "id">),
+              id: d.id,
+            }))
+          );
+          emit();
         },
         () => {}
       )
@@ -411,20 +417,16 @@ export async function verifyAdminAccess(user: User): Promise<boolean> {
 
 // ---------- Generic Admin Collection CRUD ----------
 
-export async function getAdminCollection<T extends { id: string }>(
-  collectionName: string,
-  orderField: string = "order",
-  direction: "asc" | "desc" = "asc"
+export async function getAdminCollection<T extends { id: string; order?: number }>(
+  collectionName: string
 ): Promise<T[]> {
-  const q = query(
-    collection(db, collectionName),
-    orderBy(orderField, direction)
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    ...(d.data() as Omit<T, "id">),
-    id: d.id,
-  })) as T[];
+  const snap = await getDocs(collection(db, collectionName));
+  return snap.docs
+    .map((d) => ({
+      ...(d.data() as Omit<T, "id">),
+      id: d.id,
+    }))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) as T[];
 }
 
 export async function upsertDocument<T extends Record<string, unknown>>(
@@ -432,18 +434,19 @@ export async function upsertDocument<T extends Record<string, unknown>>(
   id: string,
   data: T
 ): Promise<void> {
-  const cleanData = { ...data };
-  delete cleanData.id;
-  await setDoc(doc(db, collectionName, id), cleanData, { merge: true });
+  await setDoc(doc(db, collectionName, id), stripUndefined(data), {
+    merge: true,
+  });
 }
 
 export async function createDocument<T extends Record<string, unknown>>(
   collectionName: string,
   data: T
 ): Promise<string> {
-  const cleanData = { ...data };
-  delete cleanData.id;
-  const refDoc = await addDoc(collection(db, collectionName), cleanData);
+  const refDoc = await addDoc(
+    collection(db, collectionName),
+    stripUndefined(data)
+  );
   return refDoc.id;
 }
 

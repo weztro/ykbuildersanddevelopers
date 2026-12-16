@@ -6,7 +6,6 @@ import { resolveAttachmentUrl } from "@/lib/attachments";
 import { initAnalytics } from "@/lib/firebase";
 import {
   getDefaultPublicData,
-  getPublicSiteData,
   subscribePublicSiteData,
   type PublicSiteData,
 } from "@/lib/firestore-service";
@@ -30,10 +29,6 @@ export function PublicSite() {
     void initAnalytics();
 
     let mounted = true;
-    getPublicSiteData().then((fetched) => {
-      if (mounted) setData(fetched);
-    });
-
     const unsubscribe = subscribePublicSiteData((liveData) => {
       if (mounted) setData(liveData);
     });

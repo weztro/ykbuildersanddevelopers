@@ -22,6 +22,7 @@ import {
   createDocument,
   deleteDocumentById,
   saveSiteSettingsSection,
+  stripUndefined,
   upsertDocument,
 } from "@/lib/firestore-service";
 import { AVAILABLE_ICON_NAMES, DynamicIcon } from "@/lib/icons";
@@ -63,10 +64,9 @@ async function reorderCollectionItems<T extends { id: string; order: number }>(
   try {
     const batch = writeBatch(db);
     normalized.forEach((item) => {
-      const clean: Record<string, unknown> = {
-        ...(item as unknown as Record<string, unknown>),
-      };
-      delete clean.id;
+      const clean = stripUndefined(
+        item as unknown as Record<string, unknown>
+      );
       batch.set(doc(db, collectionName, item.id), clean, { merge: true });
     });
     await batch.commit();
@@ -1143,6 +1143,34 @@ export function ProjectsManager({
               </button>
               <button
                 type="button"
+                onClick={async () => {
+                  const next = { ...proj, published: !proj.published };
+                  try {
+                    await upsertDocument(
+                      "projects",
+                      proj.id,
+                      next as unknown as Record<string, unknown>
+                    );
+                    onChange(
+                      items.map((i) => (i.id === proj.id ? next : i))
+                    );
+                  } catch (err: unknown) {
+                    setError(
+                      (err as { message?: string })?.message ||
+                        "Failed to toggle project visibility."
+                    );
+                  }
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                  proj.published
+                    ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {proj.published ? "Active" : "Inactive"}
+              </button>
+              <button
+                type="button"
                 onClick={() => setEditing(proj)}
                 className="rounded-lg bg-[#F5F8FC] px-3 py-1.5 text-xs font-semibold text-[#123B6D] hover:bg-[#123B6D] hover:text-white cursor-pointer"
               >
@@ -1959,6 +1987,32 @@ export function TestimonialsManager({
                 className="rounded-lg border border-slate-200 p-2 disabled:opacity-30 cursor-pointer"
               >
                 <ArrowDown className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const next = { ...t, published: !t.published };
+                  try {
+                    await upsertDocument(
+                      "testimonials",
+                      t.id,
+                      next as unknown as Record<string, unknown>
+                    );
+                    onChange(items.map((i) => (i.id === t.id ? next : i)));
+                  } catch (err: unknown) {
+                    setError(
+                      (err as { message?: string })?.message ||
+                        "Failed to toggle testimonial visibility."
+                    );
+                  }
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                  t.published
+                    ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {t.published ? "Active" : "Inactive"}
               </button>
               <button
                 type="button"
