@@ -147,59 +147,42 @@ export async function getPublicSiteData(): Promise<PublicSiteData> {
     ] = await Promise.all([
       getDocs(collection(db, "siteSettings")),
       getDocs(
-        query(
-          collection(db, "services"),
-          where("enabled", "==", true),
-          orderBy("order", "asc")
-        )
+        query(collection(db, "services"), where("enabled", "==", true))
       ),
       getDocs(
-        query(
-          collection(db, "packages"),
-          where("enabled", "==", true),
-          orderBy("order", "asc")
-        )
+        query(collection(db, "packages"), where("enabled", "==", true))
       ),
       getDocs(
-        query(
-          collection(db, "projects"),
-          where("published", "==", true),
-          orderBy("order", "asc")
-        )
+        query(collection(db, "projects"), where("published", "==", true))
       ),
       getDocs(
-        query(
-          collection(db, "whyChooseUs"),
-          where("enabled", "==", true),
-          orderBy("order", "asc")
-        )
+        query(collection(db, "whyChooseUs"), where("enabled", "==", true))
       ),
       getDocs(
         query(collection(db, "processSteps"), orderBy("order", "asc"))
       ),
       getDocs(
-        query(
-          collection(db, "testimonials"),
-          where("published", "==", true),
-          orderBy("order", "asc")
-        )
+        query(collection(db, "testimonials"), where("published", "==", true))
       ),
     ]);
 
+    const isInitialized = !settingsSnap.empty;
     const docsMap: Record<string, Record<string, unknown>> = {};
     settingsSnap.forEach((d) => {
       docsMap[d.id] = d.data() as Record<string, unknown>;
     });
 
-    const mapDocs = <T extends { id: string }>(
+    const mapDocs = <T extends { id: string; order?: number }>(
       snap: Awaited<ReturnType<typeof getDocs>>,
       fallback: T[]
     ): T[] => {
-      if (snap.empty) return fallback;
-      return snap.docs.map((d) => ({
-        ...(d.data() as Omit<T, "id">),
-        id: d.id,
-      })) as T[];
+      if (snap.empty) return isInitialized ? [] : fallback;
+      return snap.docs
+        .map((d) => ({
+          ...(d.data() as Omit<T, "id">),
+          id: d.id,
+        }))
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) as T[];
     };
 
     return {
@@ -223,6 +206,7 @@ export function subscribePublicSiteData(
   onChange: (data: PublicSiteData) => void
 ): Unsubscribe {
   let current = getDefaultPublicData();
+  let isInitialized = false;
 
   const unsubs: Unsubscribe[] = [];
 
@@ -230,11 +214,15 @@ export function subscribePublicSiteData(
     onChange({ ...current });
   };
 
+  const sortByOrder = <T extends { order?: number }>(arr: T[]): T[] =>
+    arr.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
   try {
     unsubs.push(
       onSnapshot(
         collection(db, "siteSettings"),
         (snap) => {
+          if (!snap.empty) isInitialized = true;
           const docsMap: Record<string, Record<string, unknown>> = {};
           snap.forEach((d) => {
             docsMap[d.id] = d.data() as Record<string, unknown>;
@@ -248,19 +236,17 @@ export function subscribePublicSiteData(
 
     unsubs.push(
       onSnapshot(
-        query(
-          collection(db, "services"),
-          where("enabled", "==", true),
-          orderBy("order", "asc")
-        ),
+        query(collection(db, "services"), where("enabled", "==", true)),
         (snap) => {
-          if (!snap.empty) {
+          if (!snap.empty || isInitialized) {
             current = {
               ...current,
-              services: snap.docs.map((d) => ({
-                ...(d.data() as Omit<ServiceItem, "id">),
-                id: d.id,
-              })),
+              services: sortByOrder(
+                snap.docs.map((d) => ({
+                  ...(d.data() as Omit<ServiceItem, "id">),
+                  id: d.id,
+                }))
+              ),
             };
             safeEmit();
           }
@@ -271,19 +257,17 @@ export function subscribePublicSiteData(
 
     unsubs.push(
       onSnapshot(
-        query(
-          collection(db, "packages"),
-          where("enabled", "==", true),
-          orderBy("order", "asc")
-        ),
+        query(collection(db, "packages"), where("enabled", "==", true)),
         (snap) => {
-          if (!snap.empty) {
+          if (!snap.empty || isInitialized) {
             current = {
               ...current,
-              packages: snap.docs.map((d) => ({
-                ...(d.data() as Omit<PackageItem, "id">),
-                id: d.id,
-              })),
+              packages: sortByOrder(
+                snap.docs.map((d) => ({
+                  ...(d.data() as Omit<PackageItem, "id">),
+                  id: d.id,
+                }))
+              ),
             };
             safeEmit();
           }
@@ -294,19 +278,17 @@ export function subscribePublicSiteData(
 
     unsubs.push(
       onSnapshot(
-        query(
-          collection(db, "projects"),
-          where("published", "==", true),
-          orderBy("order", "asc")
-        ),
+        query(collection(db, "projects"), where("published", "==", true)),
         (snap) => {
-          if (!snap.empty) {
+          if (!snap.empty || isInitialized) {
             current = {
               ...current,
-              projects: snap.docs.map((d) => ({
-                ...(d.data() as Omit<ProjectItem, "id">),
-                id: d.id,
-              })),
+              projects: sortByOrder(
+                snap.docs.map((d) => ({
+                  ...(d.data() as Omit<ProjectItem, "id">),
+                  id: d.id,
+                }))
+              ),
             };
             safeEmit();
           }
@@ -317,19 +299,17 @@ export function subscribePublicSiteData(
 
     unsubs.push(
       onSnapshot(
-        query(
-          collection(db, "whyChooseUs"),
-          where("enabled", "==", true),
-          orderBy("order", "asc")
-        ),
+        query(collection(db, "whyChooseUs"), where("enabled", "==", true)),
         (snap) => {
-          if (!snap.empty) {
+          if (!snap.empty || isInitialized) {
             current = {
               ...current,
-              whyChooseUs: snap.docs.map((d) => ({
-                ...(d.data() as Omit<WhyChooseUsItem, "id">),
-                id: d.id,
-              })),
+              whyChooseUs: sortByOrder(
+                snap.docs.map((d) => ({
+                  ...(d.data() as Omit<WhyChooseUsItem, "id">),
+                  id: d.id,
+                }))
+              ),
             };
             safeEmit();
           }
@@ -342,7 +322,7 @@ export function subscribePublicSiteData(
       onSnapshot(
         query(collection(db, "processSteps"), orderBy("order", "asc")),
         (snap) => {
-          if (!snap.empty) {
+          if (!snap.empty || isInitialized) {
             current = {
               ...current,
               processSteps: snap.docs.map((d) => ({
@@ -359,19 +339,17 @@ export function subscribePublicSiteData(
 
     unsubs.push(
       onSnapshot(
-        query(
-          collection(db, "testimonials"),
-          where("published", "==", true),
-          orderBy("order", "asc")
-        ),
+        query(collection(db, "testimonials"), where("published", "==", true)),
         (snap) => {
-          if (!snap.empty) {
+          if (!snap.empty || isInitialized) {
             current = {
               ...current,
-              testimonials: snap.docs.map((d) => ({
-                ...(d.data() as Omit<TestimonialItem, "id">),
-                id: d.id,
-              })),
+              testimonials: sortByOrder(
+                snap.docs.map((d) => ({
+                  ...(d.data() as Omit<TestimonialItem, "id">),
+                  id: d.id,
+                }))
+              ),
             };
             safeEmit();
           }
