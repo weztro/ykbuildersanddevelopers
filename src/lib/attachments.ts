@@ -3,6 +3,41 @@ import { db } from "./firebase";
 
 const attachmentCache = new Map<string, string>();
 const pendingFetches = new Map<string, Promise<string>>();
+const STORAGE_PREFIX = "yk_att_";
+
+function readFromLocalCache(id: string): string {
+  const mem = attachmentCache.get(id);
+  if (mem) return mem;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_PREFIX + id);
+      if (stored) {
+        attachmentCache.set(id, stored);
+        return stored;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return "";
+}
+
+function writeToLocalCache(id: string, base64: string): void {
+  attachmentCache.set(id, base64);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(STORAGE_PREFIX + id, base64);
+    } catch {
+      // ignore quota exceeded
+    }
+  }
+}
+
+export function getCachedAttachmentSync(srcOrId?: string): string {
+  if (!srcOrId) return "";
+  if (isDirectImageSrc(srcOrId)) return srcOrId;
+  return readFromLocalCache(srcOrId);
+}
 
 export function isDirectImageSrc(value?: string): boolean {
   if (!value) return false;
@@ -158,7 +193,7 @@ export async function resolveAttachmentUrl(srcOrId?: string): Promise<string> {
   if (!srcOrId) return "";
   if (isDirectImageSrc(srcOrId)) return srcOrId;
 
-  const cached = attachmentCache.get(srcOrId);
+  const cached = readFromLocalCache(srcOrId);
   if (cached) return cached;
 
   const existingPromise = pendingFetches.get(srcOrId);
@@ -171,7 +206,7 @@ export async function resolveAttachmentUrl(srcOrId?: string): Promise<string> {
         const data = snap.data() as { base64?: string; value?: string };
         const base64 = data.base64 || data.value || "";
         if (base64) {
-          attachmentCache.set(srcOrId, base64);
+          writeToLocalCache(srcOrId, base64);
           return base64;
         }
       }

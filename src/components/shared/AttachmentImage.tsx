@@ -1,12 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { isDirectImageSrc, resolveAttachmentUrl } from "@/lib/attachments";
+import {
+  getCachedAttachmentSync,
+  isDirectImageSrc,
+  resolveAttachmentUrl,
+} from "@/lib/attachments";
 
 interface AttachmentImageProps
   extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src"> {
   srcOrId?: string;
   fallbackSrc?: string;
+  loadingClassName?: string;
 }
 
 export function AttachmentImage({
@@ -14,14 +19,11 @@ export function AttachmentImage({
   fallbackSrc = "",
   alt = "",
   className = "",
+  loadingClassName = "bg-[#0A2342]/15",
   ...rest
 }: AttachmentImageProps) {
-  const initialSrc = isDirectImageSrc(srcOrId)
-    ? srcOrId!
-    : srcOrId
-      ? ""
-      : fallbackSrc;
-  const [resolvedSrc, setResolvedSrc] = useState<string>(initialSrc);
+  const syncSrc = srcOrId ? getCachedAttachmentSync(srcOrId) : fallbackSrc;
+  const [resolvedSrc, setResolvedSrc] = useState<string>(syncSrc);
 
   useEffect(() => {
     let active = true;
@@ -31,11 +33,19 @@ export function AttachmentImage({
       return;
     }
 
+    const immediate = getCachedAttachmentSync(srcOrId);
+    if (immediate) {
+      setResolvedSrc(immediate);
+      return;
+    }
+
     if (isDirectImageSrc(srcOrId)) {
       setResolvedSrc(srcOrId);
       return;
     }
 
+    // Clear previous image while resolving a new attachmentID so old/default image doesn't flash
+    setResolvedSrc("");
     resolveAttachmentUrl(srcOrId).then((url) => {
       if (active) {
         setResolvedSrc(url || fallbackSrc);
@@ -50,7 +60,7 @@ export function AttachmentImage({
   if (!resolvedSrc) {
     return (
       <div
-        className={`animate-pulse bg-slate-200 ${className}`}
+        className={`animate-pulse ${loadingClassName} ${className}`}
         aria-label={alt}
       />
     );

@@ -23,14 +23,36 @@ import { Footer } from "./Footer";
 
 export function PublicSite() {
   const [data, setData] = useState<PublicSiteData>(getDefaultPublicData);
+  const [ready, setReady] = useState(false);
   const [preselectedSubject, setPreselectedSubject] = useState<string>("");
 
   useEffect(() => {
     void initAnalytics();
 
+    // Hydrate from localStorage cache immediately to prevent default-image flash
+    try {
+      const cached = window.localStorage.getItem("yk_public_site_cache");
+      if (cached) {
+        setData(JSON.parse(cached) as PublicSiteData);
+        setReady(true);
+      }
+    } catch {
+      // ignore
+    }
+
     let mounted = true;
     const unsubscribe = subscribePublicSiteData((liveData) => {
-      if (mounted) setData(liveData);
+      if (!mounted) return;
+      setData(liveData);
+      setReady(true);
+      try {
+        window.localStorage.setItem(
+          "yk_public_site_cache",
+          JSON.stringify(liveData)
+        );
+      } catch {
+        // ignore
+      }
     });
 
     return () => {
@@ -107,7 +129,7 @@ export function PublicSite() {
         />
 
         <main className="flex-1">
-          <HeroSection hero={data.settings.hero} />
+          <HeroSection hero={data.settings.hero} isLoading={!ready} />
 
           <ServicesSection
             services={data.services}

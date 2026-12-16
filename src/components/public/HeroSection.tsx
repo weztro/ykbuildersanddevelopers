@@ -9,9 +9,10 @@ import type { HeroSettings } from "@/types/cms";
 
 interface HeroSectionProps {
   hero: HeroSettings;
+  isLoading?: boolean;
 }
 
-export function HeroSection({ hero }: HeroSectionProps) {
+export function HeroSection({ hero, isLoading = false }: HeroSectionProps) {
   const containerRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -43,15 +44,18 @@ export function HeroSection({ hero }: HeroSectionProps) {
         transition={{ duration: 1.1, ease: "easeOut" }}
         className="absolute inset-0 z-0"
       >
-        <AttachmentImage
-          srcOrId={hero.backgroundImageUrl}
-          fallbackSrc={createArchitecturalSvgBase64(
-            "YK Builders & Developers",
-            "BUILDING YOUR VISION"
-          )}
-          alt="Luxury architectural home built by YK Builders & Developers"
-          className="h-full w-full object-cover object-center"
-        />
+        {!isLoading && (
+          <AttachmentImage
+            srcOrId={hero.backgroundImageUrl}
+            fallbackSrc={createArchitecturalSvgBase64(
+              "YK Builders & Developers",
+              "BUILDING YOUR VISION"
+            )}
+            loadingClassName="bg-[#0A2342]"
+            alt="Luxury architectural home built by YK Builders & Developers"
+            className="h-full w-full object-cover object-center"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#0A2342]/95 via-[#0A2342]/80 to-[#0A2342]/45" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A2342] via-transparent to-transparent opacity-80" />
       </motion.div>
