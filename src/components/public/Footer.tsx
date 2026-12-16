@@ -216,7 +216,7 @@ export function Footer({ general, header, footer, services }: FooterProps) {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-[#D4AF37] hover:underline"
+                className="font-semibold text-[#D4AF37] hover:text-[#e1be4d] transition-colors"
               >
                 Weztro
               </a>
