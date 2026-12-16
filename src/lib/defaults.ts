@@ -96,6 +96,7 @@ export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
       "Hello YK Builders & Developers, I would like to know more about your construction services.",
     whatsappOptionLabel: "WhatsApp Contact",
     quotationOptionLabel: "Request a Quotation",
+    extraOptions: [],
   },
   footer: {
     description:

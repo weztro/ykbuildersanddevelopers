@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { saveSiteSettingsSection } from "@/lib/firestore-service";
 import { ImageUploadField } from "./ImageUploadField";
-import type { AllSiteSettings } from "@/types/cms";
+import type { AllSiteSettings, FloatingPlatform } from "@/types/cms";
 
 interface SettingsEditorProps {
   settings: AllSiteSettings;
@@ -694,12 +694,11 @@ export function HeroSettingsEditor({
   );
 }
 
-export function ContactAndFloatingEditor({
+export function ContactSettingsEditor({
   settings,
   onUpdated,
 }: SettingsEditorProps) {
   const [contactForm, setContactForm] = useState(settings.contact);
-  const [floatingForm, setFloatingForm] = useState(settings.floating);
   const [budgetText, setBudgetText] = useState(
     settings.contact.budgetOptions.join("\n")
   );
@@ -710,8 +709,7 @@ export function ContactAndFloatingEditor({
   useEffect(() => {
     setContactForm(settings.contact);
     setBudgetText(settings.contact.budgetOptions.join("\n"));
-    setFloatingForm(settings.floating);
-  }, [settings.contact, settings.floating]);
+  }, [settings.contact]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -726,20 +724,16 @@ export function ContactAndFloatingEditor({
         .filter(Boolean),
     };
     try {
-      await Promise.all([
-        saveSiteSettingsSection("contact", nextContact),
-        saveSiteSettingsSection("floating", floatingForm),
-      ]);
+      await saveSiteSettingsSection("contact", nextContact);
       onUpdated({
         ...settings,
         contact: nextContact,
-        floating: floatingForm,
       });
       setSaved(true);
     } catch (err: unknown) {
       setError(
         (err as { message?: string })?.message ||
-          "Failed to save contact & floating settings."
+          "Failed to save contact settings."
       );
     } finally {
       setSaving(false);
@@ -752,19 +746,14 @@ export function ContactAndFloatingEditor({
       className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6"
     >
       <div>
-        <h2 className="text-xl font-bold text-[#0A2342]">
-          Contact &amp; Floating Button Settings
-        </h2>
+        <h2 className="text-xl font-bold text-[#0A2342]">Contact Settings</h2>
         <p className="text-sm text-[#64748B]">
-          Configure the contact section, Google Maps embed, form options, and
-          the floating WhatsApp &amp; Quotation menu.
+          Configure the contact section heading, Google Maps embed, and contact
+          form options.
         </p>
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-[#123B6D]">
-          Contact Section
-        </h3>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
             Contact Heading
@@ -868,89 +857,314 @@ export function ContactAndFloatingEditor({
         </div>
       </div>
 
-      <div className="border-t border-slate-200 pt-6 space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-[#123B6D]">
-          Floating WhatsApp &amp; Quotation Button
-        </h3>
-        <label className="flex items-center gap-2 text-sm font-medium text-[#0A2342] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={floatingForm.enabled}
-            onChange={(e) =>
-              setFloatingForm({ ...floatingForm, enabled: e.target.checked })
-            }
-            className="h-4 w-4 accent-[#123B6D]"
-          />
-          Show Floating Contact Button on Website
-        </label>
+      <SaveBanner saving={saving} saved={saved} error={error} />
+    </form>
+  );
+}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
-              WhatsApp Number (digits with country code)
-            </label>
-            <input
-              type="text"
-              value={floatingForm.whatsappNumber}
-              onChange={(e) =>
-                setFloatingForm({
-                  ...floatingForm,
-                  whatsappNumber: e.target.value,
-                })
-              }
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
-              WhatsApp Option Label
-            </label>
-            <input
-              type="text"
-              value={floatingForm.whatsappOptionLabel}
-              onChange={(e) =>
-                setFloatingForm({
-                  ...floatingForm,
-                  whatsappOptionLabel: e.target.value,
-                })
-              }
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
-              Quotation Option Label
-            </label>
-            <input
-              type="text"
-              value={floatingForm.quotationOptionLabel}
-              onChange={(e) =>
-                setFloatingForm({
-                  ...floatingForm,
-                  quotationOptionLabel: e.target.value,
-                })
-              }
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-            />
-          </div>
-        </div>
+export function FloatingSettingsEditor({
+  settings,
+  onUpdated,
+}: SettingsEditorProps) {
+  const [floatingForm, setFloatingForm] = useState(settings.floating);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
 
+  useEffect(() => {
+    setFloatingForm({
+      ...settings.floating,
+      extraOptions: settings.floating.extraOptions || [],
+    });
+  }, [settings.floating]);
+
+  const extraOptions = floatingForm.extraOptions || [];
+
+  const handleAddOption = () => {
+    setFloatingForm({
+      ...floatingForm,
+      extraOptions: [
+        ...extraOptions,
+        {
+          id: `flt_${Date.now()}`,
+          label: "Instagram",
+          url: "https://instagram.com/",
+          platform: "instagram",
+          enabled: true,
+        },
+      ],
+    });
+  };
+
+  const moveOption = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= extraOptions.length) return;
+    const updated = [...extraOptions];
+    const tmp = updated[idx];
+    updated[idx] = updated[target];
+    updated[target] = tmp;
+    setFloatingForm({ ...floatingForm, extraOptions: updated });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSaved(false);
+    setError("");
+    try {
+      await saveSiteSettingsSection("floating", floatingForm);
+      onUpdated({
+        ...settings,
+        floating: floatingForm,
+      });
+      setSaved(true);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save floating contact settings."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6"
+    >
+      <div>
+        <h2 className="text-xl font-bold text-[#0A2342]">
+          Floating Contact &amp; Social Menu
+        </h2>
+        <p className="text-sm text-[#64748B]">
+          Manage the bottom-right floating button, WhatsApp, Quotation shortcut,
+          and add dynamic social media links (Instagram, Facebook, LinkedIn,
+          YouTube, Phone, etc.).
+        </p>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm font-semibold text-[#0A2342] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={floatingForm.enabled}
+          onChange={(e) =>
+            setFloatingForm({ ...floatingForm, enabled: e.target.checked })
+          }
+          className="h-4 w-4 accent-[#123B6D]"
+        />
+        Show Floating Contact Button on Website
+      </label>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
-            Pre-filled WhatsApp Message
+            WhatsApp Number (digits with country code)
           </label>
-          <textarea
-            rows={2}
-            value={floatingForm.whatsappMessage}
+          <input
+            type="text"
+            value={floatingForm.whatsappNumber}
             onChange={(e) =>
               setFloatingForm({
                 ...floatingForm,
-                whatsappMessage: e.target.value,
+                whatsappNumber: e.target.value,
               })
             }
             className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
           />
         </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            WhatsApp Option Label
+          </label>
+          <input
+            type="text"
+            value={floatingForm.whatsappOptionLabel}
+            onChange={(e) =>
+              setFloatingForm({
+                ...floatingForm,
+                whatsappOptionLabel: e.target.value,
+              })
+            }
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Quotation Option Label
+          </label>
+          <input
+            type="text"
+            value={floatingForm.quotationOptionLabel}
+            onChange={(e) =>
+              setFloatingForm({
+                ...floatingForm,
+                quotationOptionLabel: e.target.value,
+              })
+            }
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+          Pre-filled WhatsApp Message
+        </label>
+        <textarea
+          rows={2}
+          value={floatingForm.whatsappMessage}
+          onChange={(e) =>
+            setFloatingForm({
+              ...floatingForm,
+              whatsappMessage: e.target.value,
+            })
+          }
+          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+        />
+      </div>
+
+      {/* Dynamic Social Media & Custom Links */}
+      <div className="border-t border-slate-200 pt-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#123B6D]">
+              Social Media &amp; Extra Floating Links
+            </h3>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Add Instagram, Facebook, LinkedIn, YouTube, Phone, or any custom
+              link to appear in the floating menu.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleAddOption}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#123B6D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A2342] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" /> Add Social / Link
+          </button>
+        </div>
+
+        {extraOptions.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-[#F5F8FC] p-6 text-center text-xs text-[#64748B]">
+            No extra social links added yet. Click &ldquo;Add Social /
+            Link&rdquo; to add Instagram, Facebook, or other links.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {extraOptions.map((opt, idx) => (
+              <div
+                key={opt.id}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center rounded-xl border border-slate-200 bg-[#F5F8FC] p-3"
+              >
+                <select
+                  value={opt.platform}
+                  onChange={(e) => {
+                    const updated = [...extraOptions];
+                    updated[idx] = {
+                      ...opt,
+                      platform: e.target.value as FloatingPlatform,
+                    };
+                    setFloatingForm({
+                      ...floatingForm,
+                      extraOptions: updated,
+                    });
+                  }}
+                  className="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="linkedin">LinkedIn</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="twitter">X / Twitter</option>
+                  <option value="phone">Phone Call</option>
+                  <option value="link">Custom Link</option>
+                </select>
+
+                <input
+                  type="text"
+                  value={opt.label}
+                  onChange={(e) => {
+                    const updated = [...extraOptions];
+                    updated[idx] = { ...opt, label: e.target.value };
+                    setFloatingForm({
+                      ...floatingForm,
+                      extraOptions: updated,
+                    });
+                  }}
+                  placeholder="Button Label (e.g. Instagram)"
+                  className="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+
+                <input
+                  type="text"
+                  value={opt.url}
+                  onChange={(e) => {
+                    const updated = [...extraOptions];
+                    updated[idx] = { ...opt, url: e.target.value };
+                    setFloatingForm({
+                      ...floatingForm,
+                      extraOptions: updated,
+                    });
+                  }}
+                  placeholder="https://... or phone number"
+                  className="sm:col-span-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+
+                <label className="sm:col-span-1 flex items-center gap-1.5 text-xs font-semibold text-[#0A2342] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={opt.enabled}
+                    onChange={(e) => {
+                      const updated = [...extraOptions];
+                      updated[idx] = { ...opt, enabled: e.target.checked };
+                      setFloatingForm({
+                        ...floatingForm,
+                        extraOptions: updated,
+                      });
+                    }}
+                    className="h-4 w-4 accent-[#123B6D]"
+                  />
+                  On
+                </label>
+
+                <div className="sm:col-span-2 flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveOption(idx, -1)}
+                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-30 cursor-pointer"
+                    title="Move up"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === extraOptions.length - 1}
+                    onClick={() => moveOption(idx, 1)}
+                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-30 cursor-pointer"
+                    title="Move down"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFloatingForm({
+                        ...floatingForm,
+                        extraOptions: extraOptions.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100 cursor-pointer"
+                    title="Delete"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <SaveBanner saving={saving} saved={saved} error={error} />

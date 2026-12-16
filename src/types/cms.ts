@@ -74,12 +74,30 @@ export interface ContactSettings {
   enableLocationField: boolean;
 }
 
+export type FloatingPlatform =
+  | "instagram"
+  | "facebook"
+  | "linkedin"
+  | "youtube"
+  | "twitter"
+  | "phone"
+  | "link";
+
+export interface FloatingMenuOption {
+  id: string;
+  label: string;
+  url: string;
+  platform: FloatingPlatform;
+  enabled: boolean;
+}
+
 export interface FloatingContactSettings {
   enabled: boolean;
   whatsappNumber: string;
   whatsappMessage: string;
   whatsappOptionLabel: string;
   quotationOptionLabel: string;
+  extraOptions?: FloatingMenuOption[];
 }
 
 export interface FooterSettings {
