@@ -1794,14 +1794,6 @@ export function AboutSettingsEditor({
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-[#F5F8FC] p-4 text-xs text-[#64748B]">
-        <strong className="text-[#0A2342]">Founder Portrait Image:</strong>{" "}
-        Served statically from <code className="font-mono">/founder.jpg</code>{" "}
-        (vertical 3:4 portrait) for instant loading. Replace{" "}
-        <code className="font-mono">public/founder.jpg</code> in the repository
-        anytime to update it.
-      </div>
-
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
           Founder Biography
