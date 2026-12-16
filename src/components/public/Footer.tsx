@@ -205,7 +205,14 @@ export function Footer({ general, header, footer, services }: FooterProps) {
 
         {/* Bottom Bar */}
         <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-400">
-          <p>{copyright}</p>
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <p>{copyright}</p>
+            <span className="hidden sm:inline text-white/20">•</span>
+            <p>
+              Built by{" "}
+              <span className="font-semibold text-[#D4AF37]">Weztro</span>
+            </p>
+          </div>
           <div className="flex items-center gap-6">
             <button
               type="button"
