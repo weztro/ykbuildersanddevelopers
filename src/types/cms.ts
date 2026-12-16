@@ -129,6 +129,19 @@ export interface AboutSettings {
   missionText: string;
 }
 
+export interface EmailSettings {
+  enabled: boolean;
+  recipientEmail: string;
+  subjectPrefix: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpAppPassword: string;
+  sendAutoReplyToClient: boolean;
+  autoReplySubject: string;
+  autoReplyMessage: string;
+}
+
 export interface AllSiteSettings {
   general: GeneralSettings;
   header: HeaderSettings;

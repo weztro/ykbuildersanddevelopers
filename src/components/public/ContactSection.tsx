@@ -130,6 +130,21 @@ export function ContactSection({
         source: "Website Contact Form",
       });
 
+      // Trigger server-side email notification (non-blocking if SMTP not yet configured)
+      fetch("/api/send-enquiry-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          interestedService,
+          projectLocation: projectLocation.trim(),
+          approximateBudget: approximateBudget || "Not specified",
+          message: message.trim(),
+        }),
+      }).catch(() => {});
+
       if (typeof window !== "undefined") {
         sessionStorage.setItem(
           "yk_last_enquiry",

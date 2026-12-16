@@ -32,6 +32,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Admin-only private settings (e.g., SMTP email credentials)
+    match /privateSettings/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     // Base64 image attachments stored by short UUID
     match /attachments/{attachmentId} {
       allow read: if true;

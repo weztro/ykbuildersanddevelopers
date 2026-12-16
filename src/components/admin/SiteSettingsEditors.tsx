@@ -2,9 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
-import { saveSiteSettingsSection } from "@/lib/firestore-service";
+import {
+  getPrivateEmailSettings,
+  savePrivateEmailSettings,
+  saveSiteSettingsSection,
+} from "@/lib/firestore-service";
+import { doc, setDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { ImageUploadField } from "./ImageUploadField";
-import type { AllSiteSettings, FloatingPlatform } from "@/types/cms";
+import type { AllSiteSettings, EmailSettings, FloatingPlatform } from "@/types/cms";
+import { DEFAULT_EMAIL_SETTINGS } from "@/lib/defaults";
 
 interface SettingsEditorProps {
   settings: AllSiteSettings;
@@ -1363,6 +1370,313 @@ export function SeoSettingsEditor({
       </label>
 
       <SaveBanner saving={saving} saved={saved} error={error} />
+    </form>
+  );
+}
+
+export function EmailSettingsEditor() {
+  const [form, setForm] = useState<EmailSettings>(DEFAULT_EMAIL_SETTINGS);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getPrivateEmailSettings()
+      .then((data) => setForm(data))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSaved(false);
+    setError("");
+    try {
+      await Promise.all([
+        savePrivateEmailSettings(form),
+        // Save non-secret routing & auto-reply settings to siteSettings/email for server API route
+        setDoc(
+          doc(db, "siteSettings", "email"),
+          {
+            enabled: form.enabled,
+            recipientEmail: form.recipientEmail,
+            subjectPrefix: form.subjectPrefix,
+            sendAutoReplyToClient: form.sendAutoReplyToClient,
+            autoReplySubject: form.autoReplySubject,
+            autoReplyMessage: form.autoReplyMessage,
+          },
+          { merge: true }
+        ),
+      ]);
+      setSaved(true);
+    } catch (err: unknown) {
+      setError(
+        (err as { message?: string })?.message ||
+          "Failed to save email settings."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    setTesting(true);
+    setTestResult("");
+    setError("");
+    try {
+      const res = await fetch("/api/send-enquiry-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          isTest: true,
+          fullName: "Test Client",
+          phone: "+91 98765 43210",
+          email: form.recipientEmail,
+          interestedService: "Residential Construction",
+          projectLocation: "Test Location",
+          approximateBudget: "₹50 Lakhs – ₹1 Crore",
+          message: "This is a test enquiry email from YK Builders Admin Panel.",
+          testConfig: form,
+        }),
+      });
+      const json = (await res.json()) as { sent?: boolean; reason?: string };
+      if (json.sent) {
+        setTestResult(
+          `Test email sent successfully to ${form.recipientEmail}!`
+        );
+      } else {
+        setError(json.reason || "Test email failed.");
+      }
+    } catch {
+      setError("Failed to call /api/send-enquiry-email.");
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-[#64748B]">
+        Loading email settings...
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={handleSave}
+      className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6"
+    >
+      <div>
+        <h2 className="text-xl font-bold text-[#0A2342]">
+          Email Notification Settings
+        </h2>
+        <p className="text-sm text-[#64748B]">
+          Configure which email receives website enquiries and set up Gmail/SMTP
+          delivery + automatic client confirmation replies.
+        </p>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm font-semibold text-[#0A2342] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={form.enabled}
+          onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
+          className="h-4 w-4 accent-[#123B6D]"
+        />
+        Enable Email Notifications on Enquiry Submission
+      </label>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Recipient Email (Who receives enquiries) *
+          </label>
+          <input
+            type="email"
+            required
+            value={form.recipientEmail}
+            onChange={(e) =>
+              setForm({ ...form, recipientEmail: e.target.value })
+            }
+            placeholder="ykbuildersofficial@gmail.com"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+            Email Subject Prefix
+          </label>
+          <input
+            type="text"
+            value={form.subjectPrefix}
+            onChange={(e) =>
+              setForm({ ...form, subjectPrefix: e.target.value })
+            }
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 pt-5 space-y-4">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-[#123B6D]">
+          SMTP / Gmail Configuration
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+              SMTP Host
+            </label>
+            <input
+              type="text"
+              value={form.smtpHost}
+              onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+              SMTP Port (465 for SSL, 587 for TLS)
+            </label>
+            <input
+              type="number"
+              value={form.smtpPort}
+              onChange={(e) =>
+                setForm({ ...form, smtpPort: Number(e.target.value) || 465 })
+              }
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+              Sender Gmail / SMTP Username
+            </label>
+            <input
+              type="email"
+              value={form.smtpUser}
+              onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
+              placeholder="ykbuildersofficial@gmail.com"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+              Gmail App Password (16 characters)
+            </label>
+            <input
+              type="password"
+              value={form.smtpAppPassword}
+              onChange={(e) =>
+                setForm({ ...form, smtpAppPassword: e.target.value })
+              }
+              placeholder="xxxx xxxx xxxx xxxx"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
+            />
+          </div>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+          <strong>Important for Production (Vercel / Hosting):</strong> For
+          public visitor form submissions to send emails automatically without
+          exposing your App Password, also set{" "}
+          <code className="font-mono font-semibold">SMTP_USER</code> and{" "}
+          <code className="font-mono font-semibold">SMTP_PASS</code> in your{" "}
+          <code className="font-mono">.env.local</code> and hosting Environment
+          Variables. Use <strong>Send Test Email</strong> below to verify your
+          credentials right away.
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 pt-5 space-y-4">
+        <label className="flex items-center gap-2 text-sm font-semibold text-[#0A2342] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={form.sendAutoReplyToClient}
+            onChange={(e) =>
+              setForm({ ...form, sendAutoReplyToClient: e.target.checked })
+            }
+            className="h-4 w-4 accent-[#123B6D]"
+          />
+          Send automatic confirmation email to the client
+        </label>
+
+        {form.sendAutoReplyToClient && (
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+                Auto-Reply Subject
+              </label>
+              <input
+                type="text"
+                value={form.autoReplySubject}
+                onChange={(e) =>
+                  setForm({ ...form, autoReplySubject: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#0A2342] mb-1.5">
+                Auto-Reply Message
+              </label>
+              <textarea
+                rows={3}
+                value={form.autoReplyMessage}
+                onChange={(e) =>
+                  setForm({ ...form, autoReplyMessage: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {testResult && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          {testResult}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
+        <div className="text-xs">
+          {saved && (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+              <Check className="h-4 w-4" /> Email settings saved
+            </span>
+          )}
+          {error && <span className="font-semibold text-red-600">{error}</span>}
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={testing || !form.smtpUser || !form.smtpAppPassword}
+            onClick={handleTestEmail}
+            className="rounded-xl border border-[#123B6D] px-4 py-2.5 text-sm font-semibold text-[#123B6D] hover:bg-[#F5F8FC] disabled:opacity-50 cursor-pointer"
+          >
+            {testing ? "Sending Test..." : "Send Test Email"}
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#123B6D] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0A2342] disabled:opacity-60 cursor-pointer"
+          >
+            {saving ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" />
+                Save Email Settings
+              </>
+            )}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }

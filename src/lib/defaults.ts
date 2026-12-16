@@ -1,6 +1,7 @@
 import { createArchitecturalSvgBase64 } from "./attachments";
 import type {
   AllSiteSettings,
+  EmailSettings,
   PackageItem,
   ProcessStepItem,
   ProjectItem,
@@ -8,6 +9,20 @@ import type {
   TestimonialItem,
   WhyChooseUsItem,
 } from "@/types/cms";
+
+export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
+  enabled: true,
+  recipientEmail: "ykbuildersofficial@gmail.com",
+  subjectPrefix: "[YK Builders Enquiry]",
+  smtpHost: "smtp.gmail.com",
+  smtpPort: 465,
+  smtpUser: "ykbuildersofficial@gmail.com",
+  smtpAppPassword: "",
+  sendAutoReplyToClient: true,
+  autoReplySubject: "We received your enquiry — YK Builders & Developers",
+  autoReplyMessage:
+    "Thank you for contacting YK Builders & Developers. Our engineering and consultation team has received your project enquiry and will get back to you within one business day.",
+};
 
 export const DEFAULT_SITE_SETTINGS: AllSiteSettings = {
   general: {

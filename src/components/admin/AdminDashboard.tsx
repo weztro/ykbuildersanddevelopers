@@ -38,6 +38,7 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 import {
   AboutSettingsEditor,
   ContactSettingsEditor,
+  EmailSettingsEditor,
   FloatingSettingsEditor,
   FooterSettingsEditor,
   GeneralSettingsEditor,
@@ -79,6 +80,7 @@ type AdminTab =
   | "testimonials"
   | "about"
   | "contact"
+  | "email"
   | "floating"
   | "footer"
   | "seo";
@@ -105,6 +107,7 @@ const NAV_ITEMS: Array<{
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
   { id: "about", label: "About Us & Founder", icon: UserCheck },
   { id: "contact", label: "Contact Settings", icon: PhoneCall },
+  { id: "email", label: "Email Notifications", icon: Mail },
   { id: "floating", label: "Floating Contact", icon: MessageCircle },
   { id: "header", label: "Header Settings", icon: Navigation, superAdminOnly: true },
   { id: "footer", label: "Footer", icon: FileText, superAdminOnly: true },
@@ -540,6 +543,7 @@ export function AdminDashboard({
                   onUpdated={setSettings}
                 />
               )}
+              {activeTab === "email" && <EmailSettingsEditor />}
               {activeTab === "floating" && (
                 <FloatingSettingsEditor
                   settings={settings}

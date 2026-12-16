@@ -24,6 +24,7 @@ import type { User } from "firebase/auth";
 import { createAttachmentFromBase64 } from "./attachments";
 import { db, storage } from "./firebase";
 import {
+  DEFAULT_EMAIL_SETTINGS,
   DEFAULT_PACKAGES,
   DEFAULT_PROCESS_STEPS,
   DEFAULT_PROJECTS,
@@ -34,6 +35,7 @@ import {
 } from "./defaults";
 import type {
   AllSiteSettings,
+  EmailSettings,
   EnquiryItem,
   EnquiryStatus,
   PackageItem,
@@ -131,6 +133,25 @@ export async function saveSiteSettingsSection<K extends keyof AllSiteSettings>(
   data: AllSiteSettings[K]
 ): Promise<void> {
   await setDoc(doc(db, "siteSettings", section), data, { merge: true });
+}
+
+export async function getPrivateEmailSettings(): Promise<EmailSettings> {
+  try {
+    const snap = await getDoc(doc(db, "privateSettings", "email"));
+    if (!snap.exists()) return DEFAULT_EMAIL_SETTINGS;
+    return {
+      ...DEFAULT_EMAIL_SETTINGS,
+      ...(snap.data() as Partial<EmailSettings>),
+    };
+  } catch {
+    return DEFAULT_EMAIL_SETTINGS;
+  }
+}
+
+export async function savePrivateEmailSettings(
+  data: EmailSettings
+): Promise<void> {
+  await setDoc(doc(db, "privateSettings", "email"), data, { merge: true });
 }
 
 export async function getPublicSiteData(): Promise<PublicSiteData> {
