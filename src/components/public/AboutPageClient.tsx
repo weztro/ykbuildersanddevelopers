@@ -46,10 +46,9 @@ export function AboutPageClient() {
         <Header general={general} header={header} />
 
         <main className="flex-1">
-          {/* 1. TOP: About the Founder (with larger portrait) */}
-          <section className="relative bg-[#0A2342] text-white pt-32 pb-20 lg:pt-36 lg:pb-24 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#0A2342] via-[#123B6D]/75 to-[#0A2342]" />
-            <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* 1. TOP: About the Founder (clean light background, vertical 3:4 portrait) */}
+          <section className="relative bg-[#F5F8FC] text-[#172033] pt-32 pb-20 lg:pt-36 lg:pb-24 border-b border-slate-200/70">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
                 <motion.div
                   initial={{ opacity: 0, x: -20 }}
@@ -57,7 +56,7 @@ export function AboutPageClient() {
                   transition={{ duration: 0.5 }}
                   className="lg:col-span-5"
                 >
-                  <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#123B6D]/40 aspect-[3/4] max-w-[440px] mx-auto lg:mx-0 w-full shadow-2xl">
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white aspect-[3/4] max-w-[440px] mx-auto lg:mx-0 w-full shadow-xl">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/founder.jpg"
@@ -65,7 +64,7 @@ export function AboutPageClient() {
                       alt={about.founderName}
                       className="h-full w-full object-cover object-top"
                     />
-                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#0A2342]/95 via-[#0A2342]/60 to-transparent p-6 text-white">
+                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-6 text-white">
                       <div className="text-xl font-bold">
                         {about.founderName}
                       </div>
@@ -82,16 +81,16 @@ export function AboutPageClient() {
                   transition={{ duration: 0.5 }}
                   className="lg:col-span-7 space-y-5"
                 >
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-white/5 px-4 py-1 text-xs font-bold uppercase tracking-[0.22em] text-[#D4AF37]">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#123B6D]/20 bg-white px-4 py-1 text-xs font-bold uppercase tracking-[0.22em] text-[#123B6D]">
                     About The Founder
                   </span>
-                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
+                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#0A2342] leading-tight">
                     {about.founderName}
                   </h1>
                   <p className="text-sm font-semibold uppercase tracking-wider text-[#D4AF37]">
                     {about.founderRole}
                   </p>
-                  <p className="text-base sm:text-lg text-slate-200 leading-relaxed whitespace-pre-line">
+                  <p className="text-base sm:text-lg text-[#172033] leading-relaxed whitespace-pre-line">
                     {about.founderBio}
                   </p>
                 </motion.div>

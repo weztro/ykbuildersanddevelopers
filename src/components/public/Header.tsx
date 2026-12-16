@@ -67,10 +67,12 @@ export function Header({ general, header }: HeaderProps) {
     router.push(href);
   };
 
+  const isSolid = scrolled || mobileOpen || pathname !== "/";
+
   return (
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled || mobileOpen
+        isSolid
           ? "bg-white/95 backdrop-blur-md shadow-[0_4px_24px_rgba(10,35,66,0.08)] border-b border-slate-100 py-3"
           : "bg-gradient-to-b from-[#0A2342]/85 via-[#0A2342]/45 to-transparent py-4"
       }`}
@@ -87,7 +89,7 @@ export function Header({ general, header }: HeaderProps) {
           <BrandLogo
             logoUrl={general.logoUrl}
             companyName={general.companyName}
-            variant={scrolled || mobileOpen ? "dark" : "light"}
+            variant={isSolid ? "dark" : "light"}
           />
         </a>
 
@@ -109,7 +111,7 @@ export function Header({ general, header }: HeaderProps) {
                   navigateTo(link.href);
                 }}
                 className={`text-sm font-medium transition-colors hover:text-[#D4AF37] ${
-                  scrolled
+                  isSolid
                     ? isActive && link.href === "/about"
                       ? "text-[#123B6D] font-bold"
                       : "text-[#172033]"
@@ -136,7 +138,7 @@ export function Header({ general, header }: HeaderProps) {
               navigateTo(header.ctaHref || "#contact");
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all duration-200 shadow-sm ${
-              scrolled
+              isSolid
                 ? "bg-[#123B6D] text-white hover:bg-[#0A2342]"
                 : "bg-[#D4AF37] text-[#0A2342] hover:bg-[#e1be4d]"
             }`}
@@ -153,7 +155,7 @@ export function Header({ general, header }: HeaderProps) {
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           className={`lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-            scrolled || mobileOpen
+            isSolid
               ? "border-slate-200 text-[#0A2342] hover:bg-slate-50"
               : "border-white/25 text-white hover:bg-white/10"
           }`}
