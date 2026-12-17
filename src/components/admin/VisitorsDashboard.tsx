@@ -2,9 +2,11 @@
 
 import React, { useMemo } from "react";
 import {
+  AlertCircle,
   Calendar,
   Globe,
   Monitor,
+  RefreshCw,
   Smartphone,
   Tablet,
   TrendingUp,
@@ -14,9 +16,17 @@ import type { SiteVisitorItem } from "@/types/cms";
 
 interface VisitorsDashboardProps {
   visitors: SiteVisitorItem[];
+  error?: string;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
-export function VisitorsDashboard({ visitors }: VisitorsDashboardProps) {
+export function VisitorsDashboard({
+  visitors,
+  error,
+  onRefresh,
+  refreshing = false,
+}: VisitorsDashboardProps) {
   const stats = useMemo(() => {
     const now = new Date();
     const todayKey = `${now.getFullYear()}-${String(
@@ -72,15 +82,40 @@ export function VisitorsDashboard({ visitors }: VisitorsDashboardProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-[#0A2342]">
-          Site Visitors &amp; Traffic Dashboard
-        </h2>
-        <p className="text-sm text-[#64748B]">
-          Track website visits, daily trends, device breakdown, and top visited
-          pages.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-[#0A2342]">
+            Site Visitors &amp; Traffic Dashboard
+          </h2>
+          <p className="text-sm text-[#64748B]">
+            Track website visits, daily trends, device breakdown, and top
+            visited pages.
+          </p>
+        </div>
+        {onRefresh && (
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={onRefresh}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#123B6D] shadow-sm hover:bg-[#F5F8FC] disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        )}
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

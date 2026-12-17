@@ -519,7 +519,6 @@ export async function recordSiteVisit(page: string): Promise<void> {
   const sessionKey = `yk_visit_${page}`;
   try {
     if (window.sessionStorage.getItem(sessionKey)) return;
-    window.sessionStorage.setItem(sessionKey, "1");
   } catch {
     // ignore storage errors
   }
@@ -562,6 +561,11 @@ export async function recordSiteVisit(page: string): Promise<void> {
       dateKey,
       createdAt: Date.now(),
     });
+    try {
+      window.sessionStorage.setItem(sessionKey, "1");
+    } catch {
+      // ignore
+    }
   } catch {
     // Non-blocking analytics
   }

@@ -145,6 +145,8 @@ export function AdminDashboard({
   );
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
   const [visitors, setVisitors] = useState<SiteVisitorItem[]>([]);
+  const [visitorsError, setVisitorsError] = useState("");
+  const [refreshingVisitors, setRefreshingVisitors] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadAll = useCallback(async () => {
@@ -169,7 +171,15 @@ export function AdminDashboard({
         getAdminCollection<ProcessStepItem>("processSteps").catch(() => []),
         getAdminCollection<TestimonialItem>("testimonials").catch(() => []),
         getEnquiries().catch(() => []),
-        getSiteVisitors().catch(() => []),
+        getSiteVisitors().catch((err: unknown) => {
+          const msg =
+            (err as { message?: string })?.message ||
+            "Failed to load site visitors.";
+          setVisitorsError(
+            `${msg} — Make sure the latest firestore.rules (with siteVisitors) are published in Firebase Console.`
+          );
+          return [] as SiteVisitorItem[];
+        }),
       ]);
 
       setSettings(siteSettings);
@@ -185,6 +195,24 @@ export function AdminDashboard({
       setLoading(false);
     }
   }, []);
+
+  const refreshVisitors = async () => {
+    setRefreshingVisitors(true);
+    setVisitorsError("");
+    try {
+      const vis = await getSiteVisitors();
+      setVisitors(vis);
+    } catch (err: unknown) {
+      const msg =
+        (err as { message?: string })?.message ||
+        "Failed to load site visitors.";
+      setVisitorsError(
+        `${msg} — Make sure the latest firestore.rules (with siteVisitors) are published in Firebase Console.`
+      );
+    } finally {
+      setRefreshingVisitors(false);
+    }
+  };
 
   useEffect(() => {
     void loadAll();
@@ -452,7 +480,12 @@ export function AdminDashboard({
                 />
               )}
               {activeTab === "visitors" && (
-                <VisitorsDashboard visitors={visitors} />
+                <VisitorsDashboard
+                  visitors={visitors}
+                  error={visitorsError}
+                  onRefresh={refreshVisitors}
+                  refreshing={refreshingVisitors}
+                />
               )}
               {activeTab === "general" && isSuperAdmin && (
                 <GeneralSettingsEditor
